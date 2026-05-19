@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar"><div class="page-title">Add New Treatment</div><div class="user-info"><span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span><a href="/logout" class="logout-btn">Logout</a></div></div>
+
+    <div class="form-container">
+        <h3>Treatment Information</h3>
+        <div class="form-group"><label>Select Patient</label><select id="patientSelect" class="form-control" onchange="loadPatientDetails()"><option value="">-- Select Patient --</option><option th:each="p : ${patients}" th:value="${p.id}" th:text="${p.name + ' (' + p.patientId + ') - ' + p.phone}"></option></select></div>
+        <div id="patientInfo" style="display:none;background:#f8f9fa;padding:15px;border-radius:8px;margin-bottom:20px"><h4>Patient Details</h4><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px"><div><strong>Name:</strong> <span id="pName"></span></div><div><strong>Patient ID:</strong> <span id="pId"></span></div><div><strong>Age:</strong> <span id="pAge"></span></div><div><strong>Gender:</strong> <span id="pGender"></span></div><div><strong>Blood Group:</strong> <span id="pBlood"></span></div><div><strong>Phone:</strong> <span id="pPhone"></span></div></div></div>
+        <div class="form-group"><label>Treatment Date</label><input type="text" id="treatmentDate" class="form-control" th:value="${todayDate}" readonly></div>
+        <div class="form-group"><label>Diagnosis</label><textarea id="diagnosis" class="form-control" rows="2" placeholder="Enter diagnosis..."></textarea></div>
+        <div class="form-group"><label>Symptoms</label><textarea id="symptoms" class="form-control" rows="3" placeholder="Describe symptoms..."></textarea></div>
+        <div class="form-group"><label>Treatment Plan</label><textarea id="treatmentPlan" class="form-control" rows="4" placeholder="Describe treatment plan..."></textarea></div>
+        <div class="form-group"><label>Notes</label><textarea id="notes" class="form-control" rows="2"></textarea></div>
+        <button class="btn btn-primary" onclick="saveTreatment()">Save Treatment</button>
+        <button class="btn btn-secondary" onclick="history.back()">Cancel</button>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    function loadPatientDetails(){
+        const id=document.getElementById('patientSelect').value;
+        if(id){fetch('/doctor/get-patient/'+id).then(r=>r.json()).then(d=>{if(d.success){document.getElementById('patientInfo').style.display='block';document.getElementById('pName').innerText=d.name;document.getElementById('pId').innerText=d.patientId;document.getElementById('pAge').innerText=d.age;document.getElementById('pGender').innerText=d.gender;document.getElementById('pBlood').innerText=d.bloodGroup;document.getElementById('pPhone').innerText=d.phone;}});}
+        else document.getElementById('patientInfo').style.display='none';
+    }
+    function saveTreatment(){
+        const patientId=document.getElementById('patientSelect').value;
+        const diagnosis=document.getElementById('diagnosis').value;
+        const symptoms=document.getElementById('symptoms').value;
+        const treatmentPlan=document.getElementById('treatmentPlan').value;
+        const notes=document.getElementById('notes').value;
+        if(!patientId){alert('Select a patient');return;}
+        if(!diagnosis||!symptoms||!treatmentPlan){alert('Fill all required fields');return;}
+        const formData=new URLSearchParams();
+        formData.append('patientId',patientId);
+        formData.append('diagnosis',diagnosis);
+        formData.append('symptoms',symptoms);
+        formData.append('treatmentPlan',treatmentPlan);
+        formData.append('notes',notes);
+        fetch('/doctor/add-treatment',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:formData}).then(r=>r.json()).then(d=>{if(d.success){alert(d.message);if(confirm('Generate prescription?'))window.location.href='/doctor/prescription/generate/'+d.treatmentId;else window.location.href='/doctor/treatments';}else alert('Error: '+d.error);});
+    }
+</script>
+</body>
+</html>

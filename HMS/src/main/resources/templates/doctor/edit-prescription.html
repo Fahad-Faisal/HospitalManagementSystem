@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Edit Prescription</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form action="#" th:action="@{/treatment/prescription/edit/{id}(id=${prescription.id})}" method="post">
+            <div class="form-group">
+                <label>Medicine Name</label>
+                <input type="text" name="medicineName" class="form-control" required th:value="${prescription.medicineName}">
+            </div>
+            <div class="form-group">
+                <label>Dosage</label>
+                <input type="text" name="dosage" class="form-control" required th:value="${prescription.dosage}">
+            </div>
+            <div class="form-group">
+                <label>Frequency</label>
+                <input type="text" name="frequency" class="form-control" required th:value="${prescription.frequency}">
+            </div>
+            <div class="form-group">
+                <label>Duration (days)</label>
+                <input type="number" name="duration" class="form-control" required th:value="${prescription.duration}">
+            </div>
+            <div class="form-group">
+                <label>Instructions</label>
+                <textarea name="instructions" class="form-control" rows="3" th:text="${prescription.instructions}"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Prescription</button>
+            <a th:href="@{/treatment/view/{id}(id=${prescription.treatment.id})}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>
