@@ -72,13 +72,6 @@ SELECT * FROM doctor WHERE email = 'john.smith@cityhospital.com';
 -- Count total appointments for a doctor
 SELECT COUNT(*) as total_appointments FROM appointment WHERE doctor_id = 1;
 
--- Count appointments by status for a doctor
-SELECT
-    COUNT(CASE WHEN status = 'SCHEDULED' THEN 1 END) as scheduled,
-    COUNT(CASE WHEN status = 'COMPLETED' THEN 1 END) as completed,
-    COUNT(CASE WHEN status = 'CANCELLED' THEN 1 END) as cancelled
-FROM appointment
-WHERE doctor_id = 1;
 
 -- Count today's appointments for a doctor
 SELECT COUNT(*) as today_appointments
@@ -191,13 +184,6 @@ FROM doctor
 WHERE doctor_id = 'DOC001'
   AND password = 'doctor123';
 
--- DELETE - Soft delete doctor (Admin only)
-UPDATE doctor
-SET
-    deleted_at = NOW(),
-    email = CONCAT(email, '_deleted_', UNIX_TIMESTAMP()),
-    doctor_id = CONCAT(doctor_id, '_DELETED')
-WHERE id = 99;
 
 -- DELETE - Hard delete doctor (Admin only - check dependencies first)
 DELETE FROM doctor WHERE id = 99;
@@ -320,41 +306,3 @@ SELECT
 FROM doctor
 WHERE id = 1;
 
-
--- ============================================================================
--- ADMIN - DELETE DOCTOR QUERIES
--- ============================================================================
-
--- SELECT - Check doctor dependencies before deletion
-SELECT
-    (SELECT COUNT(*) FROM appointment WHERE doctor_id = 1) as appointments,
-    (SELECT COUNT(*) FROM treatment WHERE doctor_id = 1) as treatments,
-    (SELECT COUNT(*) FROM prescription WHERE doctor_id = 1) as prescriptions,
-    (SELECT COUNT(*) FROM doctor_availability WHERE doctor_id = 1) as availability_slots;
-
--- DELETE - Hard delete doctor (cascade will handle related records)
-DELETE FROM doctor WHERE id = 99;
-
--- UPDATE - Soft delete doctor (mark as deleted)
-UPDATE doctor
-SET
-    deleted_at = NOW(),
-    email = CONCAT(email, '_deleted_', UNIX_TIMESTAMP()),
-    doctor_id = CONCAT(doctor_id, '_DELETED')
-WHERE id = 99;
-
--- SELECT - Get only active doctors (not deleted)
-SELECT * FROM doctor WHERE deleted_at IS NULL;
-
--- UPDATE - Restore soft-deleted doctor
-UPDATE doctor
-SET
-    deleted_at = NULL,
-    email = REPLACE(email, CONCAT('_deleted_', SUBSTRING_INDEX(email, '_deleted_', -1)), ''),
-    doctor_id = REPLACE(doctor_id, '_DELETED', '')
-WHERE id = 99;
-
--- DELETE - Permanently delete soft-deleted doctors older than 90 days
-DELETE FROM doctor
-WHERE deleted_at IS NOT NULL
-  AND deleted_at < DATE_SUB(NOW(), INTERVAL 90 DAY);
