@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('profile')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">My Profile</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <div class="profile-header" style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #eee;">
+            <div style="width: 100px; height: 100px; background: #667eea; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white;">👤</div>
+            <div>
+                <h2 th:text="${patient.name}">Patient Name</h2>
+                <p th:text="${'ID: ' + patient.patientId}">ID: -</p>
+                <p th:text="${patient.email}">email@example.com</p>
+            </div>
+        </div>
+
+        <form action="/patient/profile/update" method="post">
+            <div class="form-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <div class="form-group"><label>Full Name</label><input type="text" name="name" th:value="${patient.name}" class="form-control" required></div>
+                <div class="form-group"><label>Email</label><input type="email" name="email" th:value="${patient.email}" class="form-control" required></div>
+                <div class="form-group"><label>Phone</label><input type="tel" name="phone" th:value="${patient.phone}" class="form-control" required></div>
+                <div class="form-group"><label>Date of Birth</label><input type="date" name="dateOfBirth" th:value="${#temporals.format(patient.dateOfBirth, 'yyyy-MM-dd')}" class="form-control"></div>
+                <div class="form-group"><label>Gender</label><select name="gender" class="form-control"><option value="Male" th:selected="${patient.gender == 'Male'}">Male</option><option value="Female" th:selected="${patient.gender == 'Female'}">Female</option></select></div>
+                <div class="form-group"><label>Blood Group</label><input type="text" name="bloodGroup" th:value="${patient.bloodGroup}" class="form-control" placeholder="e.g., A+, B+, O+"></div>
+                <div class="form-group" style="grid-column: span 2;"><label>Address</label><textarea name="address" class="form-control" rows="3" th:text="${patient.address}"></textarea></div>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">Update Profile</button>
+                <button type="button" class="btn btn-info" onclick="showChangePassword()">Change Password</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Change Password Modal -->
+    <div id="passwordModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+        <div style="background: white; padding: 30px; border-radius: 10px; width: 400px;">
+            <h3>Change Password</h3>
+            <form action="/patient/change-password" method="post">
+                <div class="form-group"><label>Current Password</label><input type="password" name="oldPassword" class="form-control" required></div>
+                <div class="form-group"><label>New Password</label><input type="password" name="newPassword" class="form-control" required></div>
+                <div class="form-group"><label>Confirm Password</label><input type="password" name="confirmPassword" class="form-control" required></div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary">Update Password</button>
+                    <button type="button" class="btn btn-secondary" onclick="hidePasswordModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    function showChangePassword() {
+        document.getElementById('passwordModal').style.display = 'flex';
+    }
+    function hidePasswordModal() {
+        document.getElementById('passwordModal').style.display = 'none';
+    }
+</script>
+</body>
+</html>

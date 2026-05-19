@@ -1,0 +1,27 @@
+<div th:fragment="sidebar-patient(activePage)" class="sidebar sidebar-patient">
+    <div class="sidebar-header">
+        <div style="font-size: 2rem;">🏥</div>
+        <h3>City Hospital</h3>
+        <p th:text="${session.userName}">Patient Name</p>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/patient/dashboard" th:classappend="${activePage == 'dashboard'} ? 'active' : ''" class="menu-item">
+            <span>📊</span> Dashboard
+        </a>
+        <a href="/patient/profile" th:classappend="${activePage == 'profile'} ? 'active' : ''" class="menu-item">
+            <span>👤</span> My Profile
+        </a>
+        <a href="/patient/appointments" th:classappend="${activePage == 'appointments'} ? 'active' : ''" class="menu-item">
+            <span>📅</span> Appointments
+        </a>
+        <a href="/patient/book-appointment" th:classappend="${activePage == 'book-appointment'} ? 'active' : ''" class="menu-item">
+            <span>➕</span> Book Appointment
+        </a>
+        <a href="/patient/bills" th:classappend="${activePage == 'bills'} ? 'active' : ''" class="menu-item">
+            <span>💰</span> Bills
+        </a>
+        <a href="/patient/medical-history" th:classappend="${activePage == 'medical-history'} ? 'active' : ''" class="menu-item">
+            <span>📋</span> Medical History
+        </a>
+    </div>
+</div>
