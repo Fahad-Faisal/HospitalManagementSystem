@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Add Prescription</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <!-- Treatment Information Card -->
+        <div class="treatment-info-card" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 25px;">
+            <h3 style="margin-bottom: 15px;">Treatment Information</h3>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                <div>
+                    <strong>Patient Name:</strong><br>
+                    <span th:text="${treatment.patient.name}">-</span>
+                </div>
+                <div>
+                    <strong>Patient ID:</strong><br>
+                    <span th:text="${treatment.patient.patientId}">-</span>
+                </div>
+                <div>
+                    <strong>Diagnosis:</strong><br>
+                    <span th:text="${treatment.diagnosis}">-</span>
+                </div>
+                <div>
+                    <strong>Treatment Date:</strong><br>
+                    <span th:text="${#temporals.format(treatment.treatmentDate, 'dd/MM/yyyy')}">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Prescription Form -->
+        <form action="/doctor/prescription/add" method="post">
+            <input type="hidden" name="treatmentId" th:value="${treatment.id}">
+
+            <div class="form-group">
+                <label>Medicine Name <span style="color: red;">*</span></label>
+                <input type="text" name="medicineName" class="form-control" required placeholder="Enter medicine name">
+                <small class="text-muted">e.g., Paracetamol, Amoxicillin, Lisinopril</small>
+            </div>
+
+            <div class="form-group">
+                <label>Dosage <span style="color: red;">*</span></label>
+                <input type="text" name="dosage" class="form-control" required placeholder="Enter dosage">
+                <small class="text-muted">e.g., 500mg, 10ml, 1 tablet</small>
+            </div>
+
+            <div class="form-group">
+                <label>Frequency <span style="color: red;">*</span></label>
+                <select name="frequency" class="form-control" required>
+                    <option value="">Select frequency</option>
+                    <option value="Once daily">Once daily</option>
+                    <option value="Twice daily">Twice daily (every 12 hours)</option>
+                    <option value="Three times daily">Three times daily (every 8 hours)</option>
+                    <option value="Four times daily">Four times daily (every 6 hours)</option>
+                    <option value="Every 4 hours">Every 4 hours</option>
+                    <option value="Every 6 hours">Every 6 hours</option>
+                    <option value="Every 8 hours">Every 8 hours</option>
+                    <option value="As needed">As needed (PRN)</option>
+                    <option value="Before breakfast">Before breakfast</option>
+                    <option value="After breakfast">After breakfast</option>
+                    <option value="Before meals">Before meals</option>
+                    <option value="After meals">After meals</option>
+                    <option value="At bedtime">At bedtime</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Duration <span style="color: red;">*</span></label>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="number" name="duration" class="form-control" required placeholder="Number" style="width: 100px;">
+                    <select name="durationUnit" class="form-control" style="width: auto;">
+                        <option value="days">Days</option>
+                        <option value="weeks">Weeks</option>
+                        <option value="months">Months</option>
+                    </select>
+                </div>
+                <small class="text-muted">e.g., 7 days, 2 weeks, 1 month</small>
+            </div>
+
+            <div class="form-group">
+                <label>Special Instructions</label>
+                <textarea name="instructions" class="form-control" rows="3" placeholder="Enter any special instructions..."></textarea>
+                <small class="text-muted">e.g., Take with food, Avoid alcohol, Store in cool place</small>
+            </div>
+
+            <div class="form-group">
+                <label>Refill Information</label>
+                <select name="refills" class="form-control">
+                    <option value="0">No refills</option>
+                    <option value="1">1 refill</option>
+                    <option value="2">2 refills</option>
+                    <option value="3">3 refills</option>
+                    <option value="5">5 refills</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Prescription Notes (for pharmacist)</label>
+                <textarea name="pharmacyNotes" class="form-control" rows="2" placeholder="Notes for the pharmacist..."></textarea>
+            </div>
+
+            <hr style="margin: 20px 0;">
+
+            <div class="form-group">
+                <label>Would you like to add another medicine?</label>
+                <div>
+                    <label style="display: inline-block; margin-right: 20px;">
+                        <input type="radio" name="addAnother" value="yes"> Yes, add another
+                    </label>
+                    <label style="display: inline-block;">
+                        <input type="radio" name="addAnother" value="no" checked> No, finish
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" class="btn btn-primary" onclick="return confirmAddAnother()">Add Prescription</button>
+                <button type="button" class="btn btn-secondary" onclick="history.back()">Cancel</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Common Medicines Quick List -->
+    <div class="section" style="margin-top: 20px;">
+        <div class="section-title">Common Medicines Quick Reference</div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; padding: 10px;">
+            <div class="medicine-quick" style="cursor: pointer; padding: 8px; background: #f8f9fa; border-radius: 5px;" onclick="fillMedicine('Paracetamol', '500mg', 'Three times daily')">🔹 Paracetamol 500mg</div>
+            <div class="medicine-quick" style="cursor: pointer; padding: 8px; background: #f8f9fa; border-radius: 5px;" onclick="fillMedicine('Ibuprofen', '400mg', 'Three times daily')">🔹 Ibuprofen 400mg</div>
+            <div class="medicine-quick" style="cursor: pointer; padding: 8px; background: #f8f9fa; border-radius: 5px;" onclick="fillMedicine('Amoxicillin', '500mg', 'Three times daily')">🔹 Amoxicillin 500mg</div>
+            <div class="medicine-quick" style="cursor: pointer; padding: 8px; background: #f8f9fa; border-radius: 5px;" onclick="fillMedicine('Azithromycin', '500mg', 'Once daily')">🔹 Azithromycin 500mg</div>
+            <div class="medicine-quick" style="cursor: pointer; padding: 8px; background: #f8f9fa; border-radius: 5px;" onclick="fillMedicine('Omeprazole', '20mg', 'Once daily')">🔹 Omeprazole 20mg</div>
+            <div class="medicine-quick" style="cursor: pointer; padding: 8px; background: #f8f9fa; border-radius: 5px;" onclick="fillMedicine('Losartan', '50mg', 'Once daily')">🔹 Losartan 50mg</div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    function fillMedicine(name, dosage, frequency) {
+        document.querySelector('input[name="medicineName"]').value = name;
+        document.querySelector('input[name="dosage"]').value = dosage;
+        document.querySelector('select[name="frequency"]').value = frequency;
+    }
+
+    function confirmAddAnother() {
+        var addAnother = document.querySelector('input[name="addAnother"]:checked').value;
+        if (addAnother === 'yes') {
+            alert('Prescription added! You can now add another medicine for this treatment.');
+            // Reset form but keep treatment ID
+            document.querySelector('form').reset();
+            document.querySelector('input[name="treatmentId"]').value = document.querySelector('input[name="treatmentId"]').value;
+            return false;
+        }
+        return true;
+    }
+</script>
+</body>
+</html>

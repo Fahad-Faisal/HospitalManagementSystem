@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .sidebar {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .prescription-box {
+            margin: 0 !important;
+            padding: 20px !important;
+            box-shadow: none !important;
+        }
+        .action-buttons {
+            display: none !important;
+        }
+        .medicine-row-actions {
+            display: none !important;
+        }
+        .add-medicine-btn {
+            display: none !important;
+        }
+    }
+
+    .prescription-box {
+        border: 2px solid #333;
+        padding: 30px;
+        margin: 20px auto;
+        background: white;
+        max-width: 1000px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .hospital-header {
+        text-align: center;
+        border-bottom: 3px solid #667eea;
+        padding-bottom: 15px;
+        margin-bottom: 25px;
+    }
+
+    .hospital-name {
+        font-size: 32px;
+        font-weight: bold;
+        color: #667eea;
+        letter-spacing: 2px;
+    }
+
+    .prescription-title {
+        text-align: center;
+        font-size: 24px;
+        font-weight: bold;
+        margin: 20px 0;
+        color: #333;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+    }
+
+    .info-section {
+        border: 1px solid #ddd;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 8px;
+        background: #f9f9f9;
+    }
+
+    .info-section h4 {
+        margin-bottom: 15px;
+        color: #667eea;
+        border-left: 3px solid #667eea;
+        padding-left: 10px;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .info-label {
+        font-weight: bold;
+        color: #555;
+        font-size: 12px;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+    }
+
+    .info-value {
+        font-size: 14px;
+        color: #333;
+    }
+
+    .medicine-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+    }
+
+    .medicine-table th {
+        background: #667eea;
+        color: white;
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .medicine-table td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        vertical-align: top;
+    }
+
+    .medicine-table input, .medicine-table select {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 14px;
+    }
+
+    .signature-section {
+        margin-top: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+
+    .doctor-signature {
+        text-align: center;
+        width: 300px;
+    }
+
+    .signature-line {
+        border-top: 1px solid #333;
+        margin-top: 40px;
+        padding-top: 10px;
+    }
+
+    .stamp {
+        text-align: center;
+        width: 150px;
+    }
+
+    .stamp-text {
+        border: 2px solid #dc3545;
+        color: #dc3545;
+        padding: 8px;
+        font-size: 12px;
+        font-weight: bold;
+        transform: rotate(-15deg);
+    }
+
+    .footer-note {
+        text-align: center;
+        font-size: 11px;
+        color: #999;
+        margin-top: 30px;
+        padding-top: 15px;
+        border-top: 1px solid #eee;
+    }
+
+    .action-buttons {
+        text-align: center;
+        margin-bottom: 20px;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s;
+    }
+
+    .btn-primary {
+        background: #667eea;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #5a67d8;
+        transform: translateY(-2px);
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-success:hover {
+        background: #218838;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-info:hover {
+        background: #138496;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .prescription-note {
+        margin-top: 20px;
+        padding: 15px;
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        border-radius: 4px;
+    }
+
+    .prescription-note label {
+        font-weight: bold;
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .prescription-note textarea, .prescription-note select {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    .error-box {
+        background: #f8d7da;
+        color: #721c24;
+        padding: 20px;
+        border-radius: 8px;
+        text-align: center;
+        margin: 50px auto;
+        max-width: 600px;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 50px;
+        font-size: 18px;
+        color: #667eea;
+    }
+</style>
+
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar no-print">
+        <div class="page-title">Prescription Generator</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Error Display -->
+    <div th:if="${error}" class="error-box">
+        <h3>⚠️ Error</h3>
+        <p th:text="${error}"></p>
+        <a href="/doctor/treatments" class="btn btn-primary" style="margin-top: 15px;">Back to Treatments</a>
+    </div>
+
+    <!-- Loading State -->
+    <div th:unless="${treatment}" class="loading">
+        <p>Loading prescription data...</p>
+    </div>
+
+    <!-- Prescription Content -->
+    <div th:if="${treatment}" id="prescriptionContent" class="prescription-box">
+        <!-- Hospital Header -->
+        <div class="hospital-header">
+            <div class="hospital-name">🏥 CITY HOSPITAL</div>
+            <div>123 Healthcare Avenue, Medical District, City - 123456</div>
+            <div>📞 +1-555-123-4567 | ✉ info@cityhospital.com | 🌐 www.cityhospital.com</div>
+            <div><strong>📅 Date:</strong> <span th:text="${todayDate}"></span></div>
+        </div>
+
+        <div class="prescription-title">MEDICAL PRESCRIPTION</div>
+
+        <!-- Patient Information -->
+        <div class="info-section">
+            <h4>👤 PATIENT INFORMATION</h4>
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">Full Name</span><span class="info-value" th:text="${treatment.patient.name}">-</span></div>
+                <div class="info-item"><span class="info-label">Patient ID</span><span class="info-value" th:text="${treatment.patient.patientId}">-</span></div>
+                <div class="info-item"><span class="info-label">Age / Gender</span><span class="info-value" th:text="${treatment.patient.dateOfBirth != null ? #temporals.year(#temporals.createNow()) - #temporals.year(treatment.patient.dateOfBirth) : 'N/A'} + ' yrs / ' + ${treatment.patient.gender}">-</span></div>
+                <div class="info-item"><span class="info-label">Blood Group</span><span class="info-value" th:text="${treatment.patient.bloodGroup != null ? treatment.patient.bloodGroup : 'N/A'}">-</span></div>
+                <div class="info-item"><span class="info-label">Phone Number</span><span class="info-value" th:text="${treatment.patient.phone}">-</span></div>
+                <div class="info-item"><span class="info-label">Email Address</span><span class="info-value" th:text="${treatment.patient.email}">-</span></div>
+                <div class="info-item"><span class="info-label">Address</span><span class="info-value" th:text="${treatment.patient.address != null ? treatment.patient.address : 'N/A'}">-</span></div>
+            </div>
+        </div>
+
+        <!-- Doctor Information -->
+        <div class="info-section">
+            <h4>👨‍⚕️ PRESCRIBING DOCTOR</h4>
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">Doctor Name</span><span class="info-value" th:text="${treatment.doctor.name}">-</span></div>
+                <div class="info-item"><span class="info-label">Doctor ID</span><span class="info-value" th:text="${treatment.doctor.doctorId}">-</span></div>
+                <div class="info-item"><span class="info-label">Specialization</span><span class="info-value" th:text="${treatment.doctor.specialization}">-</span></div>
+                <div class="info-item"><span class="info-label">Qualification</span><span class="info-value" th:text="${treatment.doctor.qualification}">-</span></div>
+                <div class="info-item"><span class="info-label">Experience</span><span class="info-value" th:text="${treatment.doctor.experience} + ' years'">-</span></div>
+                <div class="info-item"><span class="info-label">Contact</span><span class="info-value" th:text="${treatment.doctor.phone}">-</span></div>
+            </div>
+        </div>
+
+        <!-- Diagnosis & Treatment Details -->
+        <div class="info-section">
+            <h4>📋 DIAGNOSIS & TREATMENT</h4>
+            <div class="info-grid">
+                <div class="info-item"><span class="info-label">Diagnosis</span><span class="info-value" th:text="${treatment.diagnosis}">-</span></div>
+                <div class="info-item"><span class="info-label">Symptoms</span><span class="info-value" th:text="${treatment.symptoms}">-</span></div>
+                <div class="info-item"><span class="info-label">Treatment Plan</span><span class="info-value" th:text="${treatment.treatmentPlan}">-</span></div>
+                <div class="info-item"><span class="info-label" colspan="3">Additional Notes</span><span class="info-value" th:text="${treatment.notes != null ? treatment.notes : 'N/A'}">-</span></div>
+            </div>
+        </div>
+
+        <!-- Prescribed Medicines Table -->
+        <h4 style="margin-top: 20px;">💊 PRESCRIBED MEDICINES</h4>
+        <table class="medicine-table" id="medicinesTable">
+            <thead>
+            <tr>
+                <th style="width:5%">#</th>
+                <th style="width:25%">Medicine Name</th>
+                <th style="width:15%">Dosage</th>
+                <th style="width:20%">Frequency</th>
+                <th style="width:10%">Duration (Days)</th>
+                <th style="width:20%">Instructions</th>
+                <th style="width:5%" class="medicine-row-actions">Action</th>
+            </tr>
+            </thead>
+            <tbody id="medicinesBody">
+            <tr th:each="prescription, iterStat : ${prescriptions}">
+                <td th:text="${iterStat.count}">1</td>
+                <td><input type="text" class="medicine-name" th:value="${prescription.medicineName}" placeholder="e.g., Paracetamol"></td>
+                <td><input type="text" class="dosage" th:value="${prescription.dosage}" placeholder="e.g., 500mg"></td>
+                <td>
+                    <select class="frequency">
+                        <option value="Once daily" th:selected="${prescription.frequency == 'Once daily'}">Once daily</option>
+                        <option value="Twice daily" th:selected="${prescription.frequency == 'Twice daily'}">Twice daily</option>
+                        <option value="Three times daily" th:selected="${prescription.frequency == 'Three times daily'}">Three times daily</option>
+                        <option value="Four times daily" th:selected="${prescription.frequency == 'Four times daily'}">Four times daily</option>
+                        <option value="Every 4 hours" th:selected="${prescription.frequency == 'Every 4 hours'}">Every 4 hours</option>
+                        <option value="Every 6 hours" th:selected="${prescription.frequency == 'Every 6 hours'}">Every 6 hours</option>
+                        <option value="Every 8 hours" th:selected="${prescription.frequency == 'Every 8 hours'}">Every 8 hours</option>
+                        <option value="Before meals" th:selected="${prescription.frequency == 'Before meals'}">Before meals</option>
+                        <option value="After meals" th:selected="${prescription.frequency == 'After meals'}">After meals</option>
+                        <option value="At bedtime" th:selected="${prescription.frequency == 'At bedtime'}">At bedtime</option>
+                        <option value="As needed (PRN)" th:selected="${prescription.frequency == 'As needed (PRN)'}">As needed (PRN)</option>
+                    </select>
+                </td>
+                <td><input type="number" class="duration" th:value="${prescription.duration}" placeholder="Days" min="1" style="width:80px"></td>
+                <td><input type="text" class="instructions" th:value="${prescription.instructions}" placeholder="e.g., Take with food"></td>
+                <td class="medicine-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✖</button></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <!-- Add Medicine Button -->
+        <div class="no-print add-medicine-btn" style="margin: 10px 0;">
+            <button type="button" class="btn btn-primary" onclick="addMedicineRow()">+ Add More Medicine</button>
+        </div>
+
+        <!-- Prescription Notes -->
+        <div class="prescription-note no-print">
+            <label>📝 Prescription Notes (for pharmacist)</label>
+            <textarea id="prescriptionNotes" rows="2" placeholder="Add any special instructions for the pharmacist..."></textarea>
+        </div>
+
+        <div class="prescription-note no-print">
+            <label>🔄 Refill Information</label>
+            <select id="refillCount" class="form-control">
+                <option value="0">No refills</option>
+                <option value="1">1 refill</option>
+                <option value="2">2 refills</option>
+                <option value="3">3 refills</option>
+                <option value="5">5 refills</option>
+            </select>
+        </div>
+
+        <!-- Display Prescription Notes in print -->
+        <div id="prescriptionNotesDisplay" style="display: none;" class="info-section"></div>
+
+        <!-- Signature Section -->
+        <div class="signature-section">
+            <div class="doctor-signature">
+                <div class="signature-line">_________________________</div>
+                <div><strong>Dr. <span th:text="${treatment.doctor.name}"></span></strong></div>
+                <div><span th:text="${treatment.doctor.specialization}"></span></div>
+                <div>Registration No: MED/REG/2024/001</div>
+            </div>
+            <div class="stamp">
+                <div class="stamp-text">APPROVED</div>
+            </div>
+        </div>
+
+        <!-- Footer Note -->
+        <div class="footer-note">
+            <p>This is a computer generated prescription. Valid for 30 days from issue date.</p>
+            <p>For any queries regarding this prescription, please contact the prescribing doctor.</p>
+            <p>Follow the medication schedule strictly. Complete the full course of antibiotics.</p>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons no-print" th:if="${treatment}">
+        <button class="btn btn-success" onclick="savePrescription()">💾 Save Prescription</button>
+        <button class="btn btn-info" onclick="window.print()">🖨️ Print Prescription</button>
+        <a href="/doctor/treatments" class="btn btn-secondary">← Back to Treatments</a>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const treatmentId = /*[[${treatment != null ? treatment.id : null}]]*/ null;
+    /*]]>*/
+
+    let medicineCounter = document.querySelectorAll('#medicinesBody tr').length;
+
+    // Common medicines list for auto-suggest
+    const commonMedicines = [
+        'Paracetamol', 'Ibuprofen', 'Amoxicillin', 'Azithromycin',
+        'Omeprazole', 'Lisinopril', 'Metformin', 'Atorvastatin',
+        'Cetirizine', 'Ambroxol', 'Diclofenac', 'Ciprofloxacin',
+        'Losartan', 'Amlodipine', 'Metoprolol', 'Simvastatin'
+    ];
+
+    function addMedicineRow() {
+        medicineCounter++;
+        const tbody = document.getElementById('medicinesBody');
+        const row = tbody.insertRow();
+        row.innerHTML = `
+                <td>${medicineCounter}</td>
+                <td><input type="text" class="medicine-name" placeholder="Enter medicine name" list="medicineList" style="width:100%"></td>
+                <td><input type="text" class="dosage" placeholder="e.g., 500mg" style="width:100%"></td>
+                <td>
+                    <select class="frequency" style="width:100%">
+                        <option value="Once daily">Once daily</option>
+                        <option value="Twice daily">Twice daily</option>
+                        <option value="Three times daily">Three times daily</option>
+                        <option value="Four times daily">Four times daily</option>
+                        <option value="Every 4 hours">Every 4 hours</option>
+                        <option value="Every 6 hours">Every 6 hours</option>
+                        <option value="Every 8 hours">Every 8 hours</option>
+                        <option value="Before meals">Before meals</option>
+                        <option value="After meals">After meals</option>
+                        <option value="At bedtime">At bedtime</option>
+                        <option value="As needed (PRN)">As needed (PRN)</option>
+                    </select>
+                </td>
+                <td><input type="number" class="duration" placeholder="Days" min="1" style="width:80px"></td>
+                <td><input type="text" class="instructions" placeholder="Take with food/water" style="width:100%"></td>
+                <td class="medicine-row-actions"><button type="button" class="btn btn-danger btn-sm" onclick="removeRow(this)">✖</button></td>
+            `;
+        updateRowNumbers();
+        applyDatalist();
+    }
+
+    function removeRow(button) {
+        const row = button.closest('tr');
+        if (document.querySelectorAll('#medicinesBody tr').length > 1) {
+            row.remove();
+            updateRowNumbers();
+        } else {
+            alert('At least one medicine is required');
+        }
+    }
+
+    function updateRowNumbers() {
+        const rows = document.querySelectorAll('#medicinesBody tr');
+        for (let i = 0; i < rows.length; i++) {
+            rows[i].cells[0].innerHTML = i + 1;
+        }
+        medicineCounter = rows.length;
+    }
+
+    function applyDatalist() {
+        // Create datalist if not exists
+        if (!document.getElementById('medicineList')) {
+            const datalist = document.createElement('datalist');
+            datalist.id = 'medicineList';
+            commonMedicines.forEach(med => {
+                const option = document.createElement('option');
+                option.value = med;
+                datalist.appendChild(option);
+            });
+            document.body.appendChild(datalist);
+        }
+
+        const medicineInputs = document.querySelectorAll('.medicine-name');
+        medicineInputs.forEach(input => {
+            input.setAttribute('list', 'medicineList');
+        });
+    }
+
+    function savePrescription() {
+        if (!treatmentId) {
+            alert('Treatment ID not found. Please try again.');
+            return;
+        }
+
+        const medicineNames = [];
+        const dosages = [];
+        const frequencies = [];
+        const durations = [];
+        const instructions = [];
+
+        const rows = document.querySelectorAll('#medicinesBody tr');
+
+        for (let i = 0; i < rows.length; i++) {
+            const medicineName = rows[i].querySelector('.medicine-name').value.trim();
+            const dosage = rows[i].querySelector('.dosage').value.trim();
+            const frequency = rows[i].querySelector('.frequency').value;
+            const duration = parseInt(rows[i].querySelector('.duration').value) || 0;
+            const instruction = rows[i].querySelector('.instructions').value.trim();
+
+            if (!medicineName) {
+                alert(`Please enter medicine name for row ${i + 1}`);
+                return;
+            }
+            if (!dosage) {
+                alert(`Please enter dosage for ${medicineName}`);
+                return;
+            }
+            if (duration <= 0) {
+                alert(`Please enter valid duration for ${medicineName}`);
+                return;
+            }
+
+            medicineNames.push(medicineName);
+            dosages.push(dosage);
+            frequencies.push(frequency);
+            durations.push(duration);
+            instructions.push(instruction);
+        }
+
+        const prescriptionNotes = document.getElementById('prescriptionNotes').value;
+        const refillCount = parseInt(document.getElementById('refillCount').value);
+
+        const formData = new URLSearchParams();
+        formData.append('treatmentId', treatmentId);
+        for (let i = 0; i < medicineNames.length; i++) {
+            formData.append('medicineNames', medicineNames[i]);
+            formData.append('dosages', dosages[i]);
+            formData.append('frequencies', frequencies[i]);
+            formData.append('durations', durations[i]);
+            formData.append('instructions', instructions[i]);
+        }
+        formData.append('prescriptionNotes', prescriptionNotes);
+        formData.append('refillCount', refillCount);
+
+        // Show loading
+        const saveBtn = event.target;
+        const originalText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '⏳ Saving...';
+        saveBtn.disabled = true;
+
+        fetch('/doctor/prescription/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+            .then(response => response.json())
+            .then(data => {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+
+                if (data.success) {
+                    alert(`✓ Prescription saved successfully!\nPrescription Number: ${data.prescriptionNumber}`);
+                    window.location.href = '/doctor/treatments';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+                console.error('Error:', error);
+                alert('Failed to save prescription. Please try again.');
+            });
+    }
+
+    // Initialize
+    if (medicineCounter === 0) {
+        addMedicineRow();
+    }
+    applyDatalist();
+
+    // Observer for new rows
+    const observer = new MutationObserver(function(mutations) {
+        applyDatalist();
+    });
+    observer.observe(document.getElementById('medicinesBody'), { childList: true, subtree: true });
+</script>
+</body>
+</html>
