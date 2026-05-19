@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('dashboard')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Admin Dashboard</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Patients</h3>
+                <div class="stat-number" th:text="${totalPatients}">0</div>
+            </div>
+            <div class="stat-icon">👥</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Doctors</h3>
+                <div class="stat-number" th:text="${totalDoctors}">0</div>
+            </div>
+            <div class="stat-icon">👨‍⚕️</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Appointments</h3>
+                <div class="stat-number" th:text="${totalAppointments}">0</div>
+            </div>
+            <div class="stat-icon">📅</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Monthly Revenue</h3>
+                <div class="stat-number">$<span th:text="${monthlyRevenue}">0</span></div>
+            </div>
+            <div class="stat-icon">💰</div>
+        </div>
+    </div>
+
+    <!-- Appointment Status -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Scheduled</h3>
+                <div class="stat-number" th:text="${scheduledAppointments}">0</div>
+            </div>
+            <div class="stat-icon">⏰</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Completed</h3>
+                <div class="stat-number" th:text="${completedAppointments}">0</div>
+            </div>
+            <div class="stat-icon">✅</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Cancelled</h3>
+                <div class="stat-number" th:text="${cancelledAppointments}">0</div>
+            </div>
+            <div class="stat-icon">❌</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Completed Treatments</h3>
+                <div class="stat-number" th:text="${completedTreatments}">0</div>
+            </div>
+            <div class="stat-icon">💊</div>
+        </div>
+    </div>
+
+    <!-- Recent Appointments -->
+    <div class="section">
+        <div class="section-title">Recent Appointments</div>
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Date & Time</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="appt : ${recentAppointments}">
+                <td th:text="${#temporals.format(appt.appointmentDateTime, 'dd/MM/yyyy HH:mm')}">-</td>
+                <td th:text="${appt.patient.name}">-</td>
+                <td th:text="${appt.doctor.name}">-</td>
+                <td><span class="badge" th:classappend="${appt.status == 'SCHEDULED'} ? 'badge-scheduled' : (${appt.status == 'COMPLETED'} ? 'badge-completed' : 'badge-cancelled')" th:text="${appt.status}">-</span></td>
+                <td><a th:href="@{/admin/appointments}" class="btn btn-info btn-sm">View</a></td>
+            </tr>
+            <tr th:if="${recentAppointments.isEmpty()}">
+                <td colspan="5" class="text-center">No recent appointments</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section">
+        <div class="section-title">Quick Actions</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="/admin/patients/add" class="btn btn-primary">+ Add Patient</a>
+            <a href="/admin/doctors/add" class="btn btn-success">+ Add Doctor</a>
+            <a href="/admin/bills/add" class="btn btn-info">+ Create Bill</a>
+<!--            <a href="/admin/reports" class="btn btn-warning">Generate Reports</a>-->
+            <a href="/admin/analytics" class="btn btn-secondary">View Analytics</a>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

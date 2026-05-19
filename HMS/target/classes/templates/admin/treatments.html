@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Manage Treatments</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert-danger" th:text="${error}"></div>
+
+    <!-- Search -->
+    <div class="section">
+        <div class="section-title">Search Treatments</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+            <div class="form-group"><label>Search by Patient</label><input type="text" id="searchPatient" class="form-control" placeholder="Patient name or ID" onkeyup="filterTreatments()"></div>
+            <div class="form-group"><label>Search by Doctor</label><input type="text" id="searchDoctor" class="form-control" placeholder="Doctor name" onkeyup="filterTreatments()"></div>
+            <div class="form-group"><label>Search by Diagnosis</label><input type="text" id="searchDiagnosis" class="form-control" placeholder="Diagnosis" onkeyup="filterTreatments()"></div>
+        </div>
+    </div>
+
+    <!-- Treatments Table -->
+    <div class="section">
+        <div class="section-title">All Treatments</div>
+        <table class="data-table" id="treatmentsTable">
+            <thead>
+            <td>
+                <th>ID</th>
+                <th>Date</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Diagnosis</th>
+                <th>Prescriptions</th>
+                <th>Actions</th>
+                </td>
+            </thead>
+            <tbody>
+            <tr th:each="treatment : ${treatments}" th:data-patient="${treatment.patient.name.toLowerCase()}" th:data-doctor="${treatment.doctor.name.toLowerCase()}" th:data-diagnosis="${treatment.diagnosis.toLowerCase()}">
+                <td th:text="${treatment.id}">-</td>
+                <td th:text="${#temporals.format(treatment.treatmentDate, 'dd/MM/yyyy')}">-</td>
+                <td><strong th:text="${treatment.patient.name}">-</strong><br/><small th:text="${treatment.patient.patientId}">-</small></td>
+                <td><strong th:text="${treatment.doctor.name}">-</strong><br/><small th:text="${treatment.doctor.specialization}">-</small></td>
+                <td th:text="${treatment.diagnosis}">-</td>
+                <td><span class="badge badge-completed" th:text="${treatment.prescriptions.size() + ' prescriptions'}">0</span></td>
+                <td>
+                    <button class="btn btn-info btn-sm" th:onclick="'viewTreatment(' + ${treatment.id} + ')'">View</button>
+                    <button class="btn btn-danger btn-sm" th:onclick="'deleteTreatment(' + ${treatment.id} + ')'">Delete</button>
+                </td>
+            </tr>
+            <tr th:if="${treatments.isEmpty()}">
+                <td colspan="7" class="text-center">No treatments found</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- View Treatment Modal -->
+<div id="viewModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; width:650px; margin:100px auto; padding:20px; border-radius:10px; max-height:80%; overflow:auto;">
+        <h3>Treatment Details</h3>
+        <div id="treatmentDetails"></div>
+        <div style="margin-top:20px; text-align:center;">
+            <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+            <button class="btn btn-primary" onclick="addPrescriptionFromModal()">Add Prescription</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Prescription Modal -->
+<div id="prescriptionModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; width:500px; margin:100px auto; padding:20px; border-radius:10px;">
+        <h3>Add Prescription</h3>
+        <form id="prescriptionForm" method="post">
+            <input type="hidden" id="prescriptionTreatmentId" name="treatmentId">
+            <div class="form-group"><label>Medicine Name</label><input type="text" id="medicineName" name="medicineName" class="form-control" required></div>
+            <div class="form-group"><label>Dosage</label><input type="text" id="dosage" name="dosage" class="form-control" required placeholder="e.g., 500mg, 10ml"></div>
+            <div class="form-group"><label>Frequency</label><select id="frequency" name="frequency" class="form-control" required><option>Once daily</option><option>Twice daily</option><option>Three times daily</option><option>Four times daily</option></select></div>
+            <div class="form-group"><label>Duration (days)</label><input type="number" id="duration" name="duration" class="form-control" required></div>
+            <div class="form-group"><label>Instructions</label><textarea id="instructions" name="instructions" class="form-control" rows="2"></textarea></div>
+            <div style="margin-top:20px; text-align:center;">
+                <button type="submit" class="btn btn-primary">Add Prescription</button>
+                <button type="button" class="btn btn-secondary" onclick="closePrescriptionModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    let currentTreatmentId = null;
+
+    function viewTreatment(id) {
+        fetch('/admin/treatment/' + id)
+            .then(response => response.json())
+            .then(data => {
+                currentTreatmentId = data.id;
+                let prescriptionsHtml = '';
+                if(data.prescriptions && data.prescriptions.length > 0) {
+                    prescriptionsHtml = '<table class="data-table" style="width:100%"><thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th></tr></thead><tbody>';
+                    data.prescriptions.forEach(p => {
+                        prescriptionsHtml += `<tr><td>${p.medicineName}</td><td>${p.dosage}</td><td>${p.frequency}</td><td>${p.duration} days</td></tr>`;
+                    });
+                    prescriptionsHtml += '</tbody></table>';
+                } else {
+                    prescriptionsHtml = '<p>No prescriptions added yet</p>';
+                }
+
+                document.getElementById('treatmentDetails').innerHTML = `
+                        <p><strong>Patient:</strong> ${data.patientName} (${data.patientId})</p>
+                        <p><strong>Doctor:</strong> ${data.doctorName} (${data.specialization})</p>
+                        <p><strong>Date:</strong> ${data.treatmentDate}</p>
+                        <p><strong>Diagnosis:</strong> ${data.diagnosis}</p>
+                        <p><strong>Symptoms:</strong> ${data.symptoms}</p>
+                        <p><strong>Treatment Plan:</strong> ${data.treatmentPlan}</p>
+                        <p><strong>Notes:</strong> ${data.notes || 'No notes'}</p>
+                        <h4>Prescriptions:</h4>
+                        ${prescriptionsHtml}
+                    `;
+                document.getElementById('viewModal').style.display = 'block';
+            })
+            .catch(error => console.error('Error:', error));
+    }
+
+    function deleteTreatment(id) {
+        if(confirm('Are you sure you want to delete this treatment? All associated prescriptions will also be deleted.')) {
+            window.location.href = '/admin/treatment/delete/' + id;
+        }
+    }
+
+    function addPrescriptionFromModal() {
+        if(currentTreatmentId) {
+            document.getElementById('prescriptionTreatmentId').value = currentTreatmentId;
+            document.getElementById('prescriptionForm').action = '/admin/prescription/add';
+            document.getElementById('prescriptionModal').style.display = 'block';
+            closeModal();
+        }
+    }
+
+    function filterTreatments() {
+        var patientSearch = document.getElementById('searchPatient').value.toLowerCase();
+        var doctorSearch = document.getElementById('searchDoctor').value.toLowerCase();
+        var diagnosisSearch = document.getElementById('searchDiagnosis').value.toLowerCase();
+        var rows = document.querySelectorAll('#treatmentsTable tbody tr');
+        rows.forEach(row => {
+            if(row.cells.length < 7) return;
+            var patient = row.getAttribute('data-patient') || '';
+            var doctor = row.getAttribute('data-doctor') || '';
+            var diagnosis = row.getAttribute('data-diagnosis') || '';
+            var match = (patientSearch === '' || patient.includes(patientSearch)) &&
+                (doctorSearch === '' || doctor.includes(doctorSearch)) &&
+                (diagnosisSearch === '' || diagnosis.includes(diagnosisSearch));
+            row.style.display = match ? '' : 'none';
+        });
+    }
+
+    function closeModal() {
+        document.getElementById('viewModal').style.display = 'none';
+    }
+
+    function closePrescriptionModal() {
+        document.getElementById('prescriptionModal').style.display = 'none';
+    }
+
+    // Auto-hide alerts after 5 seconds
+    setTimeout(function() {
+        var alerts = document.querySelectorAll('.alert-success, .alert-danger');
+        alerts.forEach(function(alert) {
+            if(alert) alert.style.display = 'none';
+        });
+    }, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Treatment Details</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Patient Information</div>
+        <p><strong>Name:</strong> <span th:text="${treatment.patient.name}">-</span></p>
+        <p><strong>Age:</strong> <span th:text="${treatment.patient.dateOfBirth}">-</span></p>
+        <p><strong>Contact:</strong> <span th:text="${treatment.patient.phone}">-</span></p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Treatment Information</div>
+        <p><strong>Treatment Date:</strong> <span th:text="${#temporals.format(treatment.treatmentDate, 'dd/MM/yyyy HH:mm')}">-</span></p>
+        <p><strong>Diagnosis:</strong> <span th:text="${treatment.diagnosis}">-</span></p>
+        <p><strong>Symptoms:</strong> <span th:text="${treatment.symptoms}">-</span></p>
+        <p><strong>Treatment Plan:</strong> <span th:text="${treatment.treatmentPlan}">-</span></p>
+        <p><strong>Notes:</strong> <span th:text="${treatment.notes != null ? treatment.notes : 'No notes'}">-</span></p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">
+            Prescriptions
+            <a th:href="@{/treatment/prescription/add/{id}(id=${treatment.id})}" class="btn btn-primary btn-sm" style="float: right;">+ Add Prescription</a>
+        </div>
+        <table class="data-table">
+            <thead>
+            <tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="prescription : ${prescriptions}">
+                <td th:text="${prescription.medicineName}">-</td>
+                <td th:text="${prescription.dosage}">-</td>
+                <td th:text="${prescription.frequency}">-</td>
+                <td th:text="${prescription.duration + ' days'}">-</td>
+                <td th:text="${prescription.instructions}">-</td>
+                <td>
+                    <a th:href="@{/treatment/prescription/edit/{id}(id=${prescription.id})}" class="btn btn-warning btn-sm">Edit</a>
+                    <a th:href="@{/treatment/prescription/delete/{id}(id=${prescription.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Delete this prescription?')">Delete</a>
+                </td>
+            </tr>
+            <tr th:if="${prescriptions.isEmpty()}">
+                <td colspan="6" class="text-center">No prescriptions added yet</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="text-center">
+        <a href="/doctor/treatments" class="btn btn-secondary">Back to Treatments</a>
+        <a th:href="@{/treatment/edit/{id}(id=${treatment.id})}" class="btn btn-primary">Edit Treatment</a>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

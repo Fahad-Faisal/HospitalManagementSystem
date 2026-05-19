@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('doctors')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Add New Doctor</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form action="/admin/doctors/add" method="post" th:object="${doctor}">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" th:field="*{name}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" th:field="*{email}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="tel" th:field="*{phone}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Specialization</label>
+                <select th:field="*{specialization}" class="form-control" required>
+                    <option value="">Select Specialization</option>
+                    <option value="Cardiologist">Cardiologist</option>
+                    <option value="Neurologist">Neurologist</option>
+                    <option value="Pediatrician">Pediatrician</option>
+                    <option value="Orthopedic">Orthopedic</option>
+                    <option value="Dermatologist">Dermatologist</option>
+                    <option value="Gynecologist">Gynecologist</option>
+                    <option value="Psychiatrist">Psychiatrist</option>
+                    <option value="Ophthalmologist">Ophthalmologist</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Qualification</label>
+                <input type="text" th:field="*{qualification}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Experience (Years)</label>
+                <input type="number" th:field="*{experience}" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" th:field="*{password}" class="form-control" placeholder="Leave blank for auto-generated password">
+            </div>
+            <button type="submit" class="btn btn-primary">Add Doctor</button>
+            <a href="/admin/doctors" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

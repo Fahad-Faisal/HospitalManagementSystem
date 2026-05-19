@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('reports')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">System Reports</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Report Types -->
+    <div class="stats-grid">
+        <div class="stat-card" onclick="showReport('revenue')"><div class="stat-info"><h3>Revenue Report</h3></div><div class="stat-icon">💰</div></div>
+        <div class="stat-card" onclick="showReport('appointments')"><div class="stat-info"><h3>Appointments Report</h3></div><div class="stat-icon">📅</div></div>
+        <div class="stat-card" onclick="showReport('patients')"><div class="stat-info"><h3>Patients Report</h3></div><div class="stat-icon">👥</div></div>
+        <div class="stat-card" onclick="showReport('doctors')"><div class="stat-info"><h3>Doctors Report</h3></div><div class="stat-icon">👨‍⚕️</div></div>
+    </div>
+
+    <!-- Revenue Report Section -->
+    <div id="revenueReport" class="section" style="display:none;">
+        <div class="section-title">Revenue Report</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
+            <div class="form-group"><label>Start Date</label><input type="date" id="revStartDate" class="form-control"></div>
+            <div class="form-group"><label>End Date</label><input type="date" id="revEndDate" class="form-control"></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-primary" onclick="generateRevenueReport()">Generate Report</button></div>
+        </div>
+        <div id="revenueResult"></div>
+        <div style="margin-top: 20px;"><button class="btn btn-success" onclick="exportReport('revenue')">Export to Excel</button> <button class="btn btn-info" onclick="window.print()">Print</button></div>
+    </div>
+
+    <!-- Appointments Report Section -->
+    <div id="appointmentsReport" class="section" style="display:none;">
+        <div class="section-title">Appointments Report</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px;">
+            <div class="form-group"><label>Start Date</label><input type="date" id="appStartDate" class="form-control"></div>
+            <div class="form-group"><label>End Date</label><input type="date" id="appEndDate" class="form-control"></div>
+            <div class="form-group"><label>Doctor</label><select id="appDoctor" class="form-control"><option value="all">All Doctors</option><option th:each="doc : ${doctors}" th:value="${doc.id}" th:text="${doc.name}"></option></select></div>
+            <div class="form-group"><label>&nbsp;</label><button class="btn btn-primary" onclick="generateAppointmentsReport()">Generate Report</button></div>
+        </div>
+        <div id="appointmentsResult"></div>
+    </div>
+
+    <!-- Patients Report Section -->
+    <div id="patientsReport" class="section" style="display:none;">
+        <div class="section-title">Patients Report</div>
+        <div id="patientsResult"></div>
+        <button class="btn btn-primary" onclick="loadPatientsReport()">Load Report</button>
+    </div>
+
+    <!-- Doctors Report Section -->
+    <div id="doctorsReport" class="section" style="display:none;">
+        <div class="section-title">Doctors Performance Report</div>
+        <div id="doctorsResult"></div>
+        <button class="btn btn-primary" onclick="loadDoctorsReport()">Load Report</button>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    function showReport(type) {
+        document.getElementById('revenueReport').style.display = 'none';
+        document.getElementById('appointmentsReport').style.display = 'none';
+        document.getElementById('patientsReport').style.display = 'none';
+        document.getElementById('doctorsReport').style.display = 'none';
+        document.getElementById(type + 'Report').style.display = 'block';
+    }
+
+    function generateRevenueReport() {
+        var startDate = document.getElementById('revStartDate').value;
+        var endDate = document.getElementById('revEndDate').value;
+        if(!startDate || !endDate) { alert('Please select both dates'); return; }
+
+        fetch('/admin/report/revenue?start=' + startDate + '&end=' + endDate)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('revenueResult').innerHTML = `
+                        <div class="stats-grid">
+                            <div class="stat-card"><div class="stat-info"><h3>Total Revenue</h3><div class="stat-number">$${data.totalRevenue}</div></div></div>
+                            <div class="stat-card"><div class="stat-info"><h3>Total Bills</h3><div class="stat-number">${data.totalBills}</div></div></div>
+                            <div class="stat-card"><div class="stat-info"><h3>Average Bill</h3><div class="stat-number">$${data.averageBill}</div></div></div>
+                        </div>
+                        <table class="data-table"><thead><tr><th>Bill Number</th><th>Patient</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+                        <tbody>${data.bills.map(bill => `<tr><td>${bill.billNumber}</td><td>${bill.patientName}</td><td>${bill.date}</td><td>$${bill.amount}</td><td>${bill.status}</td></tr>`).join('')}</tbody></table>
+                    `;
+            });
+    }
+
+    function generateAppointmentsReport() {
+        var startDate = document.getElementById('appStartDate').value;
+        var endDate = document.getElementById('appEndDate').value;
+        var doctorId = document.getElementById('appDoctor').value;
+
+        fetch(`/admin/report/appointments?start=${startDate}&end=${endDate}&doctorId=${doctorId}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('appointmentsResult').innerHTML = `
+                        <div class="stats-grid">
+                            <div class="stat-card"><div class="stat-info"><h3>Total Appointments</h3><div class="stat-number">${data.total}</div></div></div>
+                            <div class="stat-card"><div class="stat-info"><h3>Completed</h3><div class="stat-number">${data.completed}</div></div></div>
+                            <div class="stat-card"><div class="stat-info"><h3>Cancelled</h3><div class="stat-number">${data.cancelled}</div></div></div>
+                        </div>
+                        <table class="data-table"><thead><tr><th>Date</th><th>Patient</th><th>Doctor</th><th>Status</th></tr></thead>
+                        <tbody>${data.appointments.map(app => `<tr><td>${app.date}</td><td>${app.patient}</td><td>${app.doctor}</td><td>${app.status}</td></tr>`).join('')}</tbody></table>
+                    `;
+            });
+    }
+
+    function loadPatientsReport() {
+        fetch('/admin/report/patients')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('patientsResult').innerHTML = `
+                        <div class="stats-grid">
+                            <div class="stat-card"><div class="stat-info"><h3>Total Patients</h3><div class="stat-number">${data.total}</div></div></div>
+                            <div class="stat-card"><div class="stat-info"><h3>Male</h3><div class="stat-number">${data.male}</div></div></div>
+                            <div class="stat-card"><div class="stat-info"><h3>Female</h3><div class="stat-number">${data.female}</div></div></div>
+                        </div>
+                        <table class="data-table"><thead><tr><th>Patient ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Appointments</th></tr></thead>
+                        <tbody>${data.patients.map(p => `<tr><td>${p.id}</td><td>${p.name}</td><td>${p.email}</td><td>${p.phone}</td><td>${p.appointmentCount}</td></tr>`).join('')}</tbody></table>
+                    `;
+            });
+    }
+
+    function loadDoctorsReport() {
+        fetch('/admin/report/doctors')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('doctorsResult').innerHTML = `
+                        <table class="data-table"><thead><tr><th>Doctor</th><th>Specialization</th><th>Appointments</th><th>Completed</th><th>Cancelled</th><th>Completion Rate</th></tr></thead>
+                        <tbody>${data.doctors.map(d => `<tr><td>${d.name}</td><td>${d.specialization}</td><td>${d.totalAppointments}</td><td>${d.completed}</td><td>${d.cancelled}</td><td>${d.completionRate}%</td></tr>`).join('')}</tbody></table>
+                    `;
+            });
+    }
+
+    function exportReport(type) {
+        alert('Export to Excel functionality - would download file');
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('analytics')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">System Analytics</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-info"><h3>Monthly Revenue</h3><div class="stat-number">$<span th:text="${monthlyRevenue}">0</span></div></div><div class="stat-icon">💰</div></div>
+        <div class="stat-card"><div class="stat-info"><h3>Total Appointments</h3><div class="stat-number" th:text="${totalAppointments}">0</div></div><div class="stat-icon">📅</div></div>
+        <div class="stat-card"><div class="stat-info"><h3>Completed Treatments</h3><div class="stat-number" th:text="${completedTreatments}">0</div></div><div class="stat-icon">💊</div></div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Appointment Status Distribution</div>
+        <table class="data-table">
+            <thead><tr><th>Status</th><th>Count</th><th>Percentage</th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${appointmentStatus}">
+                <td th:text="${entry.key}">-</td>
+                <td th:text="${entry.value}">0</td>
+                <td th:text="${#numbers.formatDecimal((entry.value * 100.0 / totalAppointments), 1, 2) + '%'}">0%</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Quick Actions</div>
+        <div style="display: flex; gap: 10px;">
+<!--            <a href="/admin/reports" class="btn btn-primary">Generate Full Reports</a>-->
+            <a href="/admin/patients" class="btn btn-info">Manage Patients</a>
+            <a href="/admin/bills" class="btn btn-success">View Bills</a>
+        </div>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

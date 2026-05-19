@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('bills')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Create New Bill</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form action="/admin/bills/add" method="post">
+            <div class="form-group">
+                <label>Select Patient</label>
+                <select name="patientId" class="form-control" required>
+                    <option value="">-- Select Patient --</option>
+                    <option th:each="patient : ${patients}" th:value="${patient.id}" th:text="${patient.name + ' (' + patient.patientId + ')'}"></option>
+                </select>
+            </div>
+            <div class="form-group"><label>Consultation Fee</label><input type="number" name="consultationFee" class="form-control" step="0.01" value="0"></div>
+            <div class="form-group"><label>Medicine Fee</label><input type="number" name="medicineFee" class="form-control" step="0.01" value="0"></div>
+            <div class="form-group"><label>Lab Fee</label><input type="number" name="labFee" class="form-control" step="0.01" value="0"></div>
+            <div class="form-group"><label>Other Charges</label><input type="number" name="otherCharges" class="form-control" step="0.01" value="0"></div>
+            <div class="form-group"><label>Tax (%)</label><input type="number" name="tax" class="form-control" step="0.01" value="0"></div>
+            <div class="form-group"><label>Discount</label><input type="number" name="discount" class="form-control" step="0.01" value="0"></div>
+            <button type="submit" class="btn btn-primary">Generate Bill</button>
+            <a href="/admin/bills" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

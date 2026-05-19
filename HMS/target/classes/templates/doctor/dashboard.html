@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('dashboard')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Doctor Dashboard</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <span class="badge badge-completed" th:text="${doctor.specialization}">Specialization</span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Patients</h3>
+                <div class="stat-number" th:text="${totalPatients}">0</div>
+            </div>
+            <div class="stat-icon">👥</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Appointments</h3>
+                <div class="stat-number" th:text="${totalAppointments}">0</div>
+            </div>
+            <div class="stat-icon">📅</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Completed</h3>
+                <div class="stat-number" th:text="${completedAppointments}">0</div>
+            </div>
+            <div class="stat-icon">✅</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Today's Schedule</h3>
+                <div class="stat-number" th:text="${todayAppointments.size()}">0</div>
+            </div>
+            <div class="stat-icon">⏰</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Today's Appointments</div>
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Time</th>
+                <th>Patient Name</th>
+                <th>Patient ID</th>
+                <th>Age</th>
+                <th>Contact</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="appt : ${todayAppointments}">
+                <td th:text="${#temporals.format(appt.appointmentDateTime, 'HH:mm')}">-</td>
+                <td th:text="${appt.patient.name}">-</td>
+                <td th:text="${appt.patient.patientId}">-</td>
+                <td th:text="${appt.patient.dateOfBirth != null ? #temporals.year(#temporals.createNow()) - #temporals.year(appt.patient.dateOfBirth) : 'N/A'}">-</td>
+                <td th:text="${appt.patient.phone}">-</td>
+                <td th:text="${appt.reason}">-</td>
+                <td><span class="badge badge-scheduled" th:text="${appt.status}">-</span></td>
+                <td>
+                    <!-- Fixed: Redirect to doctor/add-treatment-from-appointment with appointment ID -->
+                    <a th:href="@{/doctor/add-treatment-from-appointment/{id}(id=${appt.id})}"
+                       class="btn btn-primary btn-sm">Start Treatment</a>
+                </td>
+            </tr>
+            <tr th:if="${todayAppointments.isEmpty()}">
+                <td colspan="8" class="text-center">No appointments scheduled for today</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Quick Actions</div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <a href="/doctor/appointments" class="btn btn-primary">View All Appointments</a>
+            <a href="/doctor/availability" class="btn btn-info">Manage Availability</a>
+            <a href="/doctor/treatments" class="btn btn-success">View My Treatments</a>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

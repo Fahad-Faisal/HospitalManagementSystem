@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('availability')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Manage Availability</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert-danger" th:text="${error}"></div>
+
+    <!-- Add Availability Form -->
+    <div class="form-container" style="margin-bottom:20px;">
+        <h3>Add New Availability Slot</h3>
+        <form action="/doctor/availability/add" method="post">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+                <div class="form-group">
+                    <label>Day</label>
+                    <select name="dayOfWeek" class="form-control" required>
+                        <option value="MONDAY">Monday</option>
+                        <option value="TUESDAY">Tuesday</option>
+                        <option value="WEDNESDAY">Wednesday</option>
+                        <option value="THURSDAY">Thursday</option>
+                        <option value="FRIDAY">Friday</option>
+                        <option value="SATURDAY">Saturday</option>
+                        <option value="SUNDAY">Sunday</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Start Time</label>
+                    <input type="time" name="startTime" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>End Time</label>
+                    <input type="time" name="endTime" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn btn-primary" style="width:100%">+ Add Slot</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Current Availability -->
+    <div class="section">
+        <div class="section-title">
+            Current Availability Schedule
+            <button class="btn btn-info btn-sm" style="float:right;" onclick="showWeeklySchedule()">View Weekly Schedule</button>
+        </div>
+        <table class="data-table" id="availabilityTable">
+            <thead>
+            <tr><th>Day</th><th>Start Time</th><th>End Time</th><th>Duration</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="slot : ${availability}" th:data-id="${slot.id}">
+                <td th:text="${slot.dayOfWeek}">-</td>
+                <td th:text="${#temporals.format(slot.startTime, 'HH:mm')}">-</td>
+                <td th:text="${#temporals.format(slot.endTime, 'HH:mm')}">-</td>
+                <td th:text="${slot.duration}">-</td>
+                <td><span class="badge badge-completed" th:if="${slot.isAvailable}">Active</span></td>
+                <td>
+                    <button class="btn btn-danger btn-sm" th:onclick="'deleteSlot(' + ${slot.id} + ')'">Delete</button>
+                </td>
+            </tr>
+            <tr th:if="${availability.isEmpty()}">
+                <td colspan="6" class="text-center">No availability slots configured. Add your available time slots above.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Weekly Schedule Modal -->
+<div id="weeklyModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; width:700px; margin:100px auto; padding:20px; border-radius:10px;">
+        <h3>Weekly Schedule</h3>
+        <div id="weeklySchedule"></div>
+        <div style="margin-top:20px; text-align:center;">
+            <button class="btn btn-secondary" onclick="closeWeeklyModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    function deleteSlot(id) {
+        if(confirm('Are you sure you want to delete this availability slot?')) {
+            window.location.href = '/doctor/availability/delete/' + id;
+        }
+    }
+
+    function showWeeklySchedule() {
+        fetch('/doctor/availability/weekly')
+            .then(response => response.json())
+            .then(data => {
+                const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+                let html = '<table class="data-table"><thead><tr><th>Day</th><th>Available Slots</th></tr></thead><tbody>';
+                days.forEach(day => {
+                    const slots = data[day] || [];
+                    let slotsHtml = '';
+                    if(slots.length === 0) {
+                        slotsHtml = '<span class="text-muted">No availability</span>';
+                    } else {
+                        slotsHtml = '<ul>';
+                        slots.forEach(slot => {
+                            slotsHtml += `<li>${slot.startTime} - ${slot.endTime}</li>`;
+                        });
+                        slotsHtml += '</ul>';
+                    }
+                    html += `<tr><td><strong>${day}</strong></td><td>${slotsHtml}</td></tr>`;
+                });
+                html += '</tbody></table>';
+                document.getElementById('weeklySchedule').innerHTML = html;
+                document.getElementById('weeklyModal').style.display = 'block';
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to load weekly schedule');
+            });
+    }
+
+    function closeWeeklyModal() {
+        document.getElementById('weeklyModal').style.display = 'none';
+    }
+
+    // Auto-hide alerts after 5 seconds
+    setTimeout(function() {
+        var alerts = document.querySelectorAll('.alert-success, .alert-danger');
+        alerts.forEach(function(alert) {
+            if(alert) alert.style.display = 'none';
+        });
+    }, 5000);
+</script>
+</body>
+</html>

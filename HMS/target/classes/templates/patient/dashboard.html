@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('dashboard')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">My Dashboard</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Appointments</h3>
+                <div class="stat-number" th:text="${totalAppointments}">0</div>
+            </div>
+            <div class="stat-icon">📅</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Upcoming Appointments</h3>
+                <div class="stat-number" th:text="${upcomingAppointmentsCount}">0</div>
+            </div>
+            <div class="stat-icon">⏰</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Pending Bills</h3>
+                <div class="stat-number" th:text="${pendingBillsCount}">0</div>
+            </div>
+            <div class="stat-icon">💰</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Bills</h3>
+                <div class="stat-number" th:text="${totalBills}">0</div>
+            </div>
+            <div class="stat-icon">💳</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Upcoming Appointments</div>
+        <table class="data-table">
+            <thead>
+            <tr><th>Date & Time</th><th>Doctor</th><th>Specialization</th><th>Reason</th><th>Status</th><th>Action</th>
+            </thead>
+            <tbody>
+            <tr th:each="appt : ${upcomingAppointments}">
+                <td th:text="${#temporals.format(appt.appointmentDateTime, 'dd/MM/yyyy HH:mm')}">-</td>
+                <td th:text="${appt.doctor.name}">-</td>
+                <td th:text="${appt.doctor.specialization}">-</td>
+                <td th:text="${appt.reason}">-</td>
+                <td><span class="badge badge-scheduled" th:text="${appt.status}">-</span></td>
+                <td>
+                    <a th:href="@{/appointment/reschedule/{id}(id=${appt.id})}" class="btn btn-warning btn-sm">Reschedule</a>
+                    <a th:href="@{/appointment/cancel/{id}(id=${appt.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Cancel appointment?')">Cancel</a>
+                </td>
+            </tr>
+            <tr th:if="${upcomingAppointments.isEmpty()}"><td colspan="6" class="text-center">No upcoming appointments</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Pending Bills</div>
+        <table class="data-table">
+            <thead><tr><th>Bill Number</th><th>Date</th><th>Total Amount</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            <tr th:each="bill : ${pendingBills}">
+                <td th:text="${bill.billNumber}">-</td>
+                <td th:text="${#temporals.format(bill.billDate, 'dd/MM/yyyy')}">-</td>
+                <td class="text-right" th:text="${'$' + bill.netAmount}">-</td>
+                <td><span class="badge badge-pending" th:text="${bill.status}">-</span></td>
+                <td><a href="#" class="btn btn-primary btn-sm">Pay Now</a></td>
+            </tr>
+            <tr th:if="${pendingBills.isEmpty()}"><td colspan="5" class="text-center">No pending bills</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

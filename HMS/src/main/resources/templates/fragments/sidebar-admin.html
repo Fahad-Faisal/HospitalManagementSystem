@@ -1,0 +1,30 @@
+<div th:fragment="sidebar-admin(activePage)" class="sidebar sidebar-admin">
+    <div class="sidebar-header">
+        <div style="font-size: 2rem;">🛡️</div>
+        <h3>Admin Portal</h3>
+        <p th:text="${session.userName}">Admin</p>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/admin/dashboard" th:classappend="${activePage == 'dashboard'} ? 'active' : ''" class="menu-item">
+            <span>📊</span> Dashboard
+        </a>
+        <a href="/admin/patients" th:classappend="${activePage == 'patients'} ? 'active' : ''" class="menu-item">
+            <span>👥</span> Patients
+        </a>
+        <a href="/admin/doctors" th:classappend="${activePage == 'doctors'} ? 'active' : ''" class="menu-item">
+            <span>👨‍⚕️</span> Doctors
+        </a>
+        <a href="/admin/appointments" th:classappend="${activePage == 'appointments'} ? 'active' : ''" class="menu-item">
+            <span>📅</span> Appointments
+        </a>
+        <a href="/admin/bills" th:classappend="${activePage == 'bills'} ? 'active' : ''" class="menu-item">
+            <span>💰</span> Billing
+        </a>
+        <a href="/admin/analytics" th:classappend="${activePage == 'analytics'} ? 'active' : ''" class="menu-item">
+            <span>📈</span> Analytics
+        </a>
+        <a href="/admin/treatments" th:classappend="${activePage == 'treatments'} ? 'active' : ''" class="menu-item">
+            <span>💊</span> Treatments
+        </a>
+    </div>
+</div>
