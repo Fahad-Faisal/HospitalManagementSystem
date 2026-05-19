@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('appointments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Appointment Management</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Filter Appointments</div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px;">
+            <div class="form-group">
+                <label>Status</label>
+                <select id="statusFilter" class="form-control">
+                    <option value="all">All</option>
+                    <option value="SCHEDULED">Scheduled</option>
+                    <option value="COMPLETED">Completed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Patient Name</label>
+                <input type="text" id="patientNameFilter" class="form-control" placeholder="Search patient...">
+            </div>
+            <div class="form-group">
+                <label>Start Date</label>
+                <input type="date" id="startDateFilter" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>End Date</label>
+                <input type="date" id="endDateFilter" class="form-control">
+            </div>
+        </div>
+        <div style="margin-top: 15px; display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="applyFilters()">Apply Filter</button>
+            <button class="btn btn-secondary" onclick="resetFilters()">Reset</button>
+            <button class="btn btn-success" onclick="refreshTable()">Refresh</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Appointments List</div>
+        <div style="overflow-x: auto;">
+            <table class="data-table" id="appointmentsTable">
+                <thead>
+                <tr><th>Date & Time</th><th>Patient Name</th><th>Patient ID</th><th>Contact</th><th>Reason</th><th>Status</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="appointmentsTableBody">
+                <tr th:each="appt : ${appointments}">
+                    <td th:text="${#temporals.format(appt.appointmentDateTime, 'dd/MM/yyyy HH:mm')}">-</td>
+                    <td th:text="${appt.patient.name}">-</td>
+                    <td th:text="${appt.patient.patientId}">-</td>
+                    <td th:text="${appt.patient.phone}">-</td>
+                    <td th:text="${appt.reason}">-</td>
+                    <td><span class="badge" th:classappend="${appt.status == 'SCHEDULED'} ? 'badge-scheduled' : (${appt.status == 'COMPLETED'} ? 'badge-completed' : 'badge-cancelled')" th:text="${appt.status}">-</span></td>
+                    <td>
+                        <button class="btn btn-info btn-sm" th:onclick="'viewAppointment(' + ${appt.id} + ')'">View</button>
+                        <a th:href="@{/doctor/add-treatment-from-appointment/{id}(id=${appt.id})}" class="btn btn-success btn-sm" th:if="${appt.status == 'SCHEDULED'}">Start Treatment</a>
+                        <button class="btn btn-warning btn-sm" th:onclick="'editAppointment(' + ${appt.id} + ')'" th:if="${appt.status == 'SCHEDULED'}">Edit</button>
+                        <button class="btn btn-danger btn-sm" th:onclick="'cancelAppointment(' + ${appt.id} + ')'" th:if="${appt.status == 'SCHEDULED'}">Cancel</button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modals -->
+<div id="viewModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; width:500px; margin:100px auto; padding:20px; border-radius:10px;"><h3>Appointment Details</h3><div id="viewDetails"></div><button class="btn btn-secondary" onclick="closeViewModal()">Close</button></div>
+</div>
+
+<div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; width:500px; margin:100px auto; padding:20px; border-radius:10px;">
+        <h3>Edit Appointment</h3>
+        <input type="hidden" id="editId">
+        <div class="form-group"><label>Date & Time</label><input type="datetime-local" id="editDateTime" class="form-control" required></div>
+        <div class="form-group"><label>Reason</label><textarea id="editReason" class="form-control" rows="3" required></textarea></div>
+        <button class="btn btn-primary" onclick="updateAppointment()">Update</button>
+        <button class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    function viewAppointment(id){
+        fetch('/doctor/appointment/'+id).then(r=>r.json()).then(d=>{if(d.success){
+            document.getElementById('viewDetails').innerHTML=`<p><strong>Patient:</strong> ${d.patientName}<br><strong>Date:</strong> ${new Date(d.dateTime).toLocaleString()}<br><strong>Reason:</strong> ${d.reason}<br><strong>Status:</strong> ${d.status}</p>`;
+            document.getElementById('viewModal').style.display='block';
+        }else alert(d.error);});
+    }
+    function editAppointment(id){
+        fetch('/doctor/appointment/'+id).then(r=>r.json()).then(d=>{if(d.success){
+            document.getElementById('editId').value=d.id;
+            document.getElementById('editDateTime').value=d.dateTime.substring(0,16);
+            document.getElementById('editReason').value=d.reason;
+            document.getElementById('editModal').style.display='block';
+        }});
+    }
+    function updateAppointment(){
+        const id=document.getElementById('editId').value;
+        const dateTime=document.getElementById('editDateTime').value;
+        const reason=document.getElementById('editReason').value;
+        fetch('/doctor/appointment/edit/'+id,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({dateTime,reason})}).then(r=>r.json()).then(d=>{if(d.success){alert(d.message);closeEditModal();refreshTable();}else alert(d.error);});
+    }
+    function cancelAppointment(id){if(confirm('Cancel this appointment?')){fetch('/doctor/appointment/cancel/'+id,{method:'POST'}).then(r=>r.json()).then(d=>{if(d.success){alert(d.message);refreshTable();}else alert(d.error);});}}
+    function applyFilters(){
+        const status=document.getElementById('statusFilter').value;
+        const patientName=document.getElementById('patientNameFilter').value;
+        const startDate=document.getElementById('startDateFilter').value;
+        const endDate=document.getElementById('endDateFilter').value;
+        fetch(`/doctor/appointments/filter?status=${status}&patientName=${encodeURIComponent(patientName)}&startDate=${startDate}&endDate=${endDate}`).then(r=>r.json()).then(d=>{if(d.success){
+            const tbody=document.getElementById('appointmentsTableBody');tbody.innerHTML='';
+            d.appointments.forEach(a=>{const r=tbody.insertRow();
+                r.insertCell(0).innerHTML=new Date(a.dateTime).toLocaleString();
+                r.insertCell(1).innerHTML=a.patientName;
+                r.insertCell(2).innerHTML=a.patientId;
+                r.insertCell(3).innerHTML=a.patientPhone;
+                r.insertCell(4).innerHTML=a.reason;
+                let statusClass=a.status==='SCHEDULED'?'badge-scheduled':a.status==='COMPLETED'?'badge-completed':'badge-cancelled';
+                r.insertCell(5).innerHTML=`<span class="badge ${statusClass}">${a.status}</span>`;
+                let actions=`<button class="btn btn-info btn-sm" onclick="viewAppointment(${a.id})">View</button>`;
+                if(a.status==='SCHEDULED') actions+=`<a href="/doctor/add-treatment-from-appointment/${a.id}" class="btn btn-success btn-sm">Start Treatment</a><button class="btn btn-warning btn-sm" onclick="editAppointment(${a.id})">Edit</button><button class="btn btn-danger btn-sm" onclick="cancelAppointment(${a.id})">Cancel</button>`;
+                r.insertCell(6).innerHTML=actions;
+            });
+        }});
+    }
+    function resetFilters(){document.getElementById('statusFilter').value='all';document.getElementById('patientNameFilter').value='';document.getElementById('startDateFilter').value='';document.getElementById('endDateFilter').value='';refreshTable();}
+    function refreshTable(){location.reload();}
+    function closeViewModal(){document.getElementById('viewModal').style.display='none';}
+    function closeEditModal(){document.getElementById('editModal').style.display='none';}
+</script>
+</body>
+</html>
