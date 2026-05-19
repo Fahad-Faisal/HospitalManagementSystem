@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('doctors')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Edit Doctor</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form action="#" th:action="@{/admin/doctors/edit/{id}(id=${doctor.id})}" method="post">
+            <div class="form-group"><label>Full Name</label><input type="text" name="name" class="form-control" required th:value="${doctor.name}"></div>
+            <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control" required th:value="${doctor.email}"></div>
+            <div class="form-group"><label>Phone</label><input type="tel" name="phone" class="form-control" required th:value="${doctor.phone}"></div>
+            <div class="form-group"><label>Specialization</label><input type="text" name="specialization" class="form-control" required th:value="${doctor.specialization}"></div>
+            <button type="submit" class="btn btn-primary">Update Doctor</button>
+            <a href="/admin/doctors" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>
