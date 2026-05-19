@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .sidebar {
+            display: none !important;
+        }
+        .main-content {
+            margin-left: 0 !important;
+            padding: 0 !important;
+        }
+        .receipt-container {
+            margin: 0 !important;
+            padding: 20px !important;
+            box-shadow: none !important;
+        }
+        .action-buttons {
+            display: none !important;
+        }
+    }
+
+    .receipt-container {
+        background: white;
+        border-radius: 10px;
+        padding: 30px;
+        margin: 20px auto;
+        max-width: 800px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+
+    .receipt-header {
+        text-align: center;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 20px;
+        margin-bottom: 25px;
+    }
+
+    .hospital-name {
+        font-size: 28px;
+        font-weight: bold;
+        color: #667eea;
+    }
+
+    .receipt-title {
+        text-align: center;
+        font-size: 20px;
+        font-weight: bold;
+        margin: 20px 0;
+        color: #333;
+    }
+
+    .info-section {
+        border: 1px solid #ddd;
+        padding: 15px;
+        margin: 15px 0;
+        border-radius: 8px;
+        background: #f9f9f9;
+    }
+
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+
+    .info-label {
+        font-weight: bold;
+        color: #555;
+    }
+
+    .amount-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 15px 0;
+    }
+
+    .amount-table td {
+        padding: 10px;
+        border-bottom: 1px solid #eee;
+    }
+
+    .amount-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .total-row {
+        background: #667eea;
+        color: white;
+        font-weight: bold;
+    }
+
+    .status-paid {
+        color: #28a745;
+        font-weight: bold;
+    }
+
+    .status-pending {
+        color: #ffc107;
+        font-weight: bold;
+    }
+
+    .action-buttons {
+        text-align: center;
+        margin: 20px 0;
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+    }
+
+    .btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .btn-primary {
+        background: #667eea;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+</style>
+
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('bills')"></div>
+
+<div class="main-content">
+    <div class="top-bar no-print">
+        <div class="page-title">Bill Receipt</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="receipt-container">
+        <!-- Receipt Header -->
+        <div class="receipt-header">
+            <div class="hospital-name">🏥 CITY HOSPITAL</div>
+            <div>123 Healthcare Avenue, Medical District, City - 123456</div>
+            <div>📞 +1-555-123-4567 | ✉ info@cityhospital.com</div>
+            <div class="receipt-title">PAYMENT RECEIPT</div>
+        </div>
+
+        <!-- Bill Info -->
+        <div class="info-section">
+            <div class="info-grid">
+                <div><span class="info-label">Bill Number:</span> <span th:text="${bill.billNumber}"></span></div>
+                <div><span class="info-label">Bill Date:</span> <span th:text="${#temporals.format(bill.billDate, 'dd/MM/yyyy HH:mm')}"></span></div>
+                <div><span class="info-label">Status:</span>
+                    <span th:class="${bill.status == 'PAID'} ? 'status-paid' : 'status-pending'" th:text="${bill.status}"></span>
+                </div>
+                <div th:if="${payment != null}"><span class="info-label">Payment Date:</span> <span th:text="${#temporals.format(payment.paymentDate, 'dd/MM/yyyy HH:mm')}"></span></div>
+                <div th:if="${payment != null}"><span class="info-label">Payment Method:</span> <span th:text="${payment.paymentMethod}"></span></div>
+                <div th:if="${payment != null && payment.transactionId != null}"><span class="info-label">Transaction ID:</span> <span th:text="${payment.transactionId}"></span></div>
+            </div>
+        </div>
+
+        <!-- Patient Info -->
+        <div class="info-section">
+            <h4>Patient Information</h4>
+            <div class="info-grid">
+                <div><span class="info-label">Name:</span> <span th:text="${bill.patient.name}"></span></div>
+                <div><span class="info-label">Patient ID:</span> <span th:text="${bill.patient.patientId}"></span></div>
+                <div><span class="info-label">Phone:</span> <span th:text="${bill.patient.phone}"></span></div>
+                <div><span class="info-label">Email:</span> <span th:text="${bill.patient.email}"></span></div>
+            </div>
+        </div>
+
+        <!-- Amount Details -->
+        <h4>Bill Details</h4>
+        <table class="amount-table">
+            <tr><td style="width:70%">Consultation Fee</td><td style="width:30%" class="text-right">$<span th:text="${#numbers.formatDecimal(bill.consultationFee, 1, 2)}">0</span></td></tr>
+            <tr><td>Medicine Fee</td><td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.medicineFee, 1, 2)}">0</span></td></tr>
+            <tr><td>Lab Fee</td><td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.labFee, 1, 2)}">0</span></td></tr>
+            <tr><td>Other Charges</td><td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.otherCharges, 1, 2)}">0</span></td></tr>
+            <tr style="background:#f0f0f0;"><td><strong>Subtotal</strong></td><td class="text-right"><strong>$<span th:text="${#numbers.formatDecimal(bill.totalAmount, 1, 2)}">0</span></strong></td></tr>
+            <tr><td>Discount</td><td class="text-right">- $<span th:text="${#numbers.formatDecimal(bill.discount, 1, 2)}">0</span></td></tr>
+            <tr><td>Tax</td><td class="text-right">+ $<span th:text="${#numbers.formatDecimal(bill.tax, 1, 2)}">0</span></td></tr>
+            <tr class="total-row"><td><strong>Total Amount</strong></td><td class="text-right"><strong>$<span th:text="${#numbers.formatDecimal(bill.netAmount, 1, 2)}">0</span></strong></td></tr>
+        </table>
+
+        <!-- Payment Received Info (if paid) -->
+        <div th:if="${bill.status == 'PAID' and payment != null}" class="info-section" style="background: #d4edda; border-color: #c3e6cb;">
+            <h4 style="color: #155724;">✓ Payment Received</h4>
+            <div class="info-grid">
+                <div><span class="info-label">Amount Paid:</span> $<span th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}">0</span></div>
+                <div><span class="info-label">Payment Method:</span> <span th:text="${payment.paymentMethod}"></span></div>
+                <div><span class="info-label">Transaction ID:</span> <span th:text="${payment.transactionId != null ? payment.transactionId : 'N/A'}"></span></div>
+                <div><span class="info-label">Payment Status:</span> <span style="color:#28a745; font-weight:bold;">SUCCESS</span></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 30px; padding-top: 15px; border-top: 1px solid #eee; font-size: 12px; color: #999;">
+            <p>This is a computer generated receipt. Valid for payment reference.</p>
+            <p>Thank you for choosing City Hospital. We wish you good health!</p>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons no-print">
+        <button class="btn btn-info" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Receipt
+        </button>
+        <a href="/patient/bills" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Bills
+        </a>
+        <a href="/patient/dashboard" class="btn btn-primary">
+            <i class="fas fa-home"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>
