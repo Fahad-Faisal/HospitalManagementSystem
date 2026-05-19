@@ -1,0 +1,24 @@
+<div th:fragment="sidebar-doctor(activePage)" class="sidebar sidebar-doctor">
+    <div class="sidebar-header">
+        <div style="font-size: 2rem;">👨‍⚕️</div>
+        <h3>Doctor Portal</h3>
+        <p th:text="${session.userName}">Dr. Name</p>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/doctor/dashboard" th:classappend="${activePage == 'dashboard'} ? 'active' : ''" class="menu-item">
+            <span>📊</span> Dashboard
+        </a>
+        <a href="/doctor/profile" th:classappend="${activePage == 'profile'} ? 'active' : ''" class="menu-item">
+            <span>👤</span> My Profile
+        </a>
+        <a href="/doctor/appointments" th:classappend="${activePage == 'appointments'} ? 'active' : ''" class="menu-item">
+            <span>📅</span> Appointments
+        </a>
+        <a href="/doctor/availability" th:classappend="${activePage == 'availability'} ? 'active' : ''" class="menu-item">
+            <span>⏰</span> Availability
+        </a>
+        <a href="/doctor/treatments" th:classappend="${activePage == 'treatments'} ? 'active' : ''" class="menu-item">
+            <span>💊</span> My Treatments
+        </a>
+    </div>
+</div>
