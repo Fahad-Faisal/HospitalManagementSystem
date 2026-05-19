@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('bills')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">My Bills</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert-danger" th:text="${error}"></div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Bills</h3>
+                <div class="stat-number" th:text="${bills.size()}">0</div>
+            </div>
+            <div class="stat-icon">📄</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Pending Bills</h3>
+                <div class="stat-number" th:text="${pendingCount}">0</div>
+            </div>
+            <div class="stat-icon">⏳</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Paid Bills</h3>
+                <div class="stat-number" th:text="${paidCount}">0</div>
+            </div>
+            <div class="stat-icon">✅</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-info">
+                <h3>Total Amount</h3>
+                <div class="stat-number">$<span th:text="${#numbers.formatDecimal(totalAmount, 1, 2)}">0</span></div>
+            </div>
+            <div class="stat-icon">💰</div>
+        </div>
+    </div>
+
+    <!-- Bills Table -->
+    <div class="section">
+        <div class="section-title">Billing History</div>
+        <div style="overflow-x: auto;">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Bill Number</th>
+                    <th>Date</th>
+                    <th>Consultation</th>
+                    <th>Medicine</th>
+                    <th>Lab Fee</th>
+                    <th>Other</th>
+                    <th>Discount</th>
+                    <th>Tax</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="bill : ${bills}">
+                    <td th:text="${bill.billNumber}">-</td>
+                    <td th:text="${#temporals.format(bill.billDate, 'dd/MM/yyyy')}">-</td>
+                    <td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.consultationFee, 1, 2)}">0</span></td>
+                    <td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.medicineFee, 1, 2)}">0</span></td>
+                    <td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.labFee, 1, 2)}">0</span></td>
+                    <td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.otherCharges, 1, 2)}">0</span></td>
+                    <td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.discount, 1, 2)}">0</span></td>
+                    <td class="text-right">$<span th:text="${#numbers.formatDecimal(bill.tax, 1, 2)}">0</span></td>
+                    <td class="text-right"><strong>$<span th:text="${#numbers.formatDecimal(bill.netAmount, 1, 2)}">0</span></strong></td>
+                    <td>
+                        <span class="badge" th:classappend="${bill.status == 'PAID'} ? 'badge-paid' : 'badge-pending'" th:text="${bill.status}">-</span>
+                    </td>
+                    <td>
+                        <!-- View Receipt Button - Always visible -->
+                        <a th:href="@{/patient/bill/{id}(id=${bill.id})}" class="btn btn-info btn-sm">
+                            <i class="fas fa-receipt"></i> View Receipt
+                        </a>
+                        <!-- Pay Button - Only for pending bills -->
+                        <button class="btn btn-success btn-sm" th:if="${bill.status == 'PENDING'}"
+                                th:onclick="'showPaymentModal(' + ${bill.id} + ', ' + ${bill.netAmount} + ')'">
+                            <i class="fas fa-credit-card"></i> Pay Now
+                        </button>
+                    </td>
+                </tr>
+                <tr th:if="${bills.isEmpty()}">
+                    <td colspan="11" class="text-center">No bills found</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div id="paymentModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background:white; width:450px; margin:100px auto; padding:20px; border-radius:10px;">
+        <h3>Make Payment</h3>
+        <form id="paymentForm" method="post">
+            <input type="hidden" id="paymentBillId" name="billId">
+            <div class="form-group">
+                <label>Amount to Pay</label>
+                <input type="text" id="paymentAmount" class="form-control" readonly style="background:#f0f0f0;">
+            </div>
+            <div class="form-group">
+                <label>Payment Method</label>
+                <select id="paymentMethod" name="paymentMethod" class="form-control" required>
+                    <option value="CASH">Cash</option>
+                    <option value="CARD">Credit/Debit Card</option>
+                    <option value="ONLINE">Online Banking</option>
+                    <option value="UPI">UPI / Mobile Wallet</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Transaction ID (Optional)</label>
+                <input type="text" id="transactionId" name="transactionId" class="form-control" placeholder="Enter transaction reference">
+            </div>
+            <div style="margin-top:20px; display:flex; gap:10px;">
+                <button type="submit" class="btn btn-success">Confirm Payment</button>
+                <button type="button" class="btn btn-secondary" onclick="closePaymentModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    let currentBillId = null;
+
+    function showPaymentModal(billId, amount) {
+        currentBillId = billId;
+        document.getElementById('paymentBillId').value = billId;
+        document.getElementById('paymentAmount').value = '$' + amount.toFixed(2);
+        document.getElementById('paymentForm').action = '/patient/pay-bill/' + billId;
+        document.getElementById('paymentModal').style.display = 'flex';
+    }
+
+    function closePaymentModal() {
+        document.getElementById('paymentModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        const modal = document.getElementById('paymentModal');
+        if (event.target === modal) {
+            closePaymentModal();
+        }
+    }
+</script>
+</body>
+</html>

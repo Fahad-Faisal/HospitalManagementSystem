@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('appointments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Upcoming Appointments</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <table class="data-table">
+            <thead>
+            <tr><th>Date & Time</th><th>Patient Name</th><th>Contact</th><th>Reason</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="appt : ${appointments}">
+                <td th:text="${#temporals.format(appt.appointmentDateTime, 'dd/MM/yyyy HH:mm')}">-</td>
+                <td th:text="${appt.patient.name}">-</td>
+                <td th:text="${appt.patient.phone}">-</td>
+                <td th:text="${appt.reason}">-</td>
+                <td><a th:href="@{/treatment/add/{id}(id=${appt.id})}" class="btn btn-primary btn-sm">Start Treatment</a></td>
+            </tr>
+            <tr th:if="${appointments.isEmpty()}"><td colspan="5" class="text-center">No upcoming appointments</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

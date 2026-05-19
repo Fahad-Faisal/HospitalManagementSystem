@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('appointments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Treatment Details</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">Treatment Information</div>
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+            <p><strong>Doctor:</strong> <span th:text="${treatment.doctor.name}"></span></p>
+            <p><strong>Treatment Date:</strong> <span th:text="${#temporals.format(treatment.treatmentDate, 'dd/MM/yyyy HH:mm')}"></span></p>
+            <p><strong>Diagnosis:</strong> <span th:text="${treatment.diagnosis}"></span></p>
+            <p><strong>Symptoms:</strong> <span th:text="${treatment.symptoms}"></span></p>
+            <p><strong>Treatment Plan:</strong> <span th:text="${treatment.treatmentPlan}"></span></p>
+            <p th:if="${treatment.notes}"><strong>Notes:</strong> <span th:text="${treatment.notes}"></span></p>
+        </div>
+    </div>
+
+    <div class="section" th:if="${not #lists.isEmpty(treatment.prescriptions)}">
+        <div class="section-title">Prescriptions</div>
+        <div th:each="prescription : ${treatment.prescriptions}" style="background: #f8f9fa; padding: 15px; margin-bottom: 10px; border-radius: 8px;">
+            <p><strong>Medicine:</strong> <span th:text="${prescription.medicineName}"></span></p>
+            <p><strong>Dosage:</strong> <span th:text="${prescription.dosage}"></span></p>
+            <p><strong>Frequency:</strong> <span th:text="${prescription.frequency}"></span></p>
+            <p><strong>Duration:</strong> <span th:text="${prescription.duration} + ' days'"></span></p>
+            <p th:if="${prescription.instructions}"><strong>Instructions:</strong> <span th:text="${prescription.instructions}"></span></p>
+        </div>
+    </div>
+
+    <div class="text-center" style="margin-top: 20px;">
+        <a href="/patient/appointments" class="btn btn-secondary">Back to Appointments</a>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

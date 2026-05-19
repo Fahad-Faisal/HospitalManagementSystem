@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-admin :: sidebar-admin('patients')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Manage Patients</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Admin</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">
+            Patients List
+            <a href="/admin/patients/add" class="btn btn-primary btn-sm" style="float: right;">+ Add New Patient</a>
+        </div>
+        <table class="data-table">
+            <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>DOB</th><th>Blood Group</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="patient : ${patients}">
+                <td th:text="${patient.patientId}">-</td>
+                <td th:text="${patient.name}">-</td>
+                <td th:text="${patient.email}">-</td>
+                <td th:text="${patient.phone}">-</td>
+                <td th:text="${#temporals.format(patient.dateOfBirth, 'dd/MM/yyyy')}">-</td>
+                <td th:text="${patient.bloodGroup}">-</td>
+                <td>
+                    <a th:href="@{/admin/patients/edit/{id}(id=${patient.id})}" class="btn btn-warning btn-sm">Edit</a>
+                    <a th:href="@{/admin/patients/delete/{id}(id=${patient.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Delete this patient?')">Delete</a>
+                </td>
+            </tr>
+            <tr th:if="${patients.isEmpty()}"><td colspan="7" class="text-center">No patients found</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

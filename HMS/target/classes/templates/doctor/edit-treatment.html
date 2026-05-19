@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Edit Treatment</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <form action="#" th:action="@{/treatment/edit/{id}(id=${treatment.id})}" method="post">
+            <div class="form-group">
+                <label>Patient Name</label>
+                <input type="text" th:value="${treatment.patient.name}" class="form-control" disabled>
+            </div>
+            <div class="form-group">
+                <label>Diagnosis</label>
+                <textarea name="diagnosis" class="form-control" rows="3" required th:text="${treatment.diagnosis}"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Symptoms</label>
+                <textarea name="symptoms" class="form-control" rows="3" required th:text="${treatment.symptoms}"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Treatment Plan</label>
+                <textarea name="treatmentPlan" class="form-control" rows="4" required th:text="${treatment.treatmentPlan}"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <textarea name="notes" class="form-control" rows="3" th:text="${treatment.notes}"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Treatment</button>
+            <a th:href="@{/treatment/view/{id}(id=${treatment.id})}" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

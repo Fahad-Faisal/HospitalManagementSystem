@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('book-appointment')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Book New Appointment</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${error}" class="alert-danger" th:text="${error}"></div>
+
+    <div class="form-container">
+        <form id="appointmentForm" action="/patient/book-appointment" method="post">
+            <div class="form-group">
+                <label>Select Doctor <span style="color:red;">*</span></label>
+                <select name="doctorId" id="doctorId" class="form-control" required onchange="loadAvailableSlots()">
+                    <option value="">-- Select Doctor --</option>
+                    <option th:each="doc : ${doctors}" th:value="${doc.id}" th:text="${doc.name + ' - ' + doc.specialization + ' (' + doc.experience + ' yrs)'}"></option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Select Date <span style="color:red;">*</span></label>
+                <input type="date" id="appointmentDate" name="appointmentDate" class="form-control" required onchange="loadAvailableSlots()" min="">
+            </div>
+
+            <div class="form-group">
+                <label>Select Time Slot <span style="color:red;">*</span></label>
+                <div id="timeSlotsContainer">
+                    <div id="timeSlots" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px;">
+                        <div class="text-muted">Please select a doctor and date first</div>
+                    </div>
+                </div>
+                <input type="hidden" name="dateTime" id="selectedDateTime" required>
+            </div>
+
+            <div class="form-group">
+                <label>Reason for Visit <span style="color:red;">*</span></label>
+                <textarea name="reason" class="form-control" rows="4" required placeholder="Please describe your symptoms or reason for consultation..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Book Appointment</button>
+            <a href="/patient/appointments" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    // Set min date to tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('appointmentDate').min = tomorrow.toISOString().split('T')[0];
+
+    let selectedDateTime = null;
+
+    function loadAvailableSlots() {
+        const doctorId = document.getElementById('doctorId').value;
+        const date = document.getElementById('appointmentDate').value;
+
+        if (!doctorId) {
+            document.getElementById('timeSlots').innerHTML = '<div class="text-muted">Please select a doctor first</div>';
+            return;
+        }
+
+        if (!date) {
+            document.getElementById('timeSlots').innerHTML = '<div class="text-muted">Please select a date first</div>';
+            return;
+        }
+
+        // Show loading indicator
+        document.getElementById('timeSlots').innerHTML = '<div class="text-info">⏳ Loading available time slots...</div>';
+
+        // Fetch available slots
+        fetch('/patient/available-slots?doctorId=' + doctorId + '&date=' + date)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(slots => {
+                const container = document.getElementById('timeSlots');
+                container.innerHTML = '';
+
+                if (!slots || slots.length === 0) {
+                    container.innerHTML = '<div class="alert alert-warning">No available slots for this date. Please select another date.</div>';
+                    return;
+                }
+
+                slots.forEach(slot => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-outline-primary time-slot-btn';
+                    btn.style.margin = '5px';
+                    btn.style.padding = '10px';
+                    btn.style.cursor = 'pointer';
+                    btn.textContent = slot;
+                    btn.onclick = function() {
+                        // Remove selected class from all buttons
+                        document.querySelectorAll('.time-slot-btn').forEach(btn => {
+                            btn.classList.remove('btn-primary');
+                            btn.classList.add('btn-outline-primary');
+                        });
+                        // Add selected class to clicked button
+                        this.classList.remove('btn-outline-primary');
+                        this.classList.add('btn-primary');
+
+                        // Convert 12-hour format to 24-hour for storage
+                        const time24 = convertTo24Hour(slot);
+                        selectedDateTime = date + ' ' + time24;
+                        document.getElementById('selectedDateTime').value = selectedDateTime;
+                    };
+                    container.appendChild(btn);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading time slots:', error);
+                document.getElementById('timeSlots').innerHTML = '<div class="alert alert-danger">Error loading time slots. Please try again.</div>';
+            });
+    }
+
+    function convertTo24Hour(time12hr) {
+        try {
+            const match = time12hr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+            if (match) {
+                let hours = parseInt(match[1]);
+                const minutes = match[2];
+                const ampm = match[3].toUpperCase();
+
+                if (ampm === 'PM' && hours !== 12) {
+                    hours += 12;
+                }
+                if (ampm === 'AM' && hours === 12) {
+                    hours = 0;
+                }
+                return `${hours.toString().padStart(2, '0')}:${minutes}`;
+            }
+            return time12hr;
+        } catch(e) {
+            return time12hr;
+        }
+    }
+
+    // Validate form before submit
+    document.getElementById('appointmentForm').addEventListener('submit', function(e) {
+        const doctorId = document.getElementById('doctorId').value;
+        const date = document.getElementById('appointmentDate').value;
+        const selectedTime = document.getElementById('selectedDateTime').value;
+
+        if (!doctorId) {
+            e.preventDefault();
+            alert('Please select a doctor');
+            return false;
+        }
+        if (!date) {
+            e.preventDefault();
+            alert('Please select a date');
+            return false;
+        }
+        if (!selectedTime) {
+            e.preventDefault();
+            alert('Please select a time slot');
+            return false;
+        }
+        return true;
+    });
+</script>
+</body>
+</html>
