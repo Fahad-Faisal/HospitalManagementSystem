@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('appointments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Today's Appointments</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="section">
+        <table class="data-table">
+            <thead>
+            <tr><th>Time</th><th>Doctor</th><th>Specialization</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="appt : ${appointments}">
+                <td th:text="${#temporals.format(appt.appointmentDateTime, 'HH:mm')}">-</td>
+                <td th:text="${appt.doctor.name}">-</td>
+                <td th:text="${appt.doctor.specialization}">-</td>
+                <td><span class="badge badge-scheduled" th:text="${appt.status}">-</span></td>
+                <td><a th:href="@{/appointment/cancel/{id}(id=${appt.id})}" class="btn btn-danger btn-sm" onclick="return confirm('Cancel appointment?')">Cancel</a></td>
+            </tr>
+            <tr th:if="${appointments.isEmpty()}">
+                <td colspan="5" class="text-center">No appointments today</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

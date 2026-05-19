@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('appointments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">My Appointments</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${success}" class="alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert-danger" th:text="${error}"></div>
+
+    <div class="section">
+        <div class="section-title">
+            All Appointments
+            <a href="/patient/book-appointment" class="btn btn-primary btn-sm" style="float: right;">+ Book New Appointment</a>
+        </div>
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Date & Time</th>
+                <th>Doctor</th>
+                <th>Specialization</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="appt : ${appointments}">
+                <td th:text="${appt.id}">-</td>
+                <td th:text="${#temporals.format(appt.appointmentDateTime, 'dd/MM/yyyy HH:mm')}">-</td>
+                <td th:text="${appt.doctor.name}">-</td>
+                <td th:text="${appt.doctor.specialization}">-</td>
+                <td th:text="${appt.reason}">-</td>
+                <td>
+                    <span class="badge" th:classappend="${appt.status == 'SCHEDULED'} ? 'badge-scheduled' : (${appt.status == 'COMPLETED'} ? 'badge-completed' : 'badge-cancelled')" th:text="${appt.status}">-</span>
+                </td>
+                <td>
+                    <!-- Reschedule button - GET request to show form -->
+                    <a th:href="@{/patient/reschedule-appointment/{id}(id=${appt.id})}"
+                       class="btn btn-warning btn-sm"
+                       th:if="${appt.status == 'SCHEDULED'}">Reschedule</a>
+
+                    <!-- Cancel button - GET request to cancel directly -->
+                    <a th:href="@{/patient/cancel-appointment/{id}(id=${appt.id})}"
+                       class="btn btn-danger btn-sm"
+                       th:if="${appt.status == 'SCHEDULED'}"
+                       onclick="return confirm('Are you sure you want to cancel this appointment?')">Cancel</a>
+
+                    <!-- View Treatment button - only for completed appointments -->
+                    <a th:href="@{/patient/view-treatment/{id}(id=${appt.treatment.id})}"
+                       class="btn btn-info btn-sm"
+                       th:if="${appt.status == 'COMPLETED' and appt.treatment != null}">View Treatment</a>
+                </td>
+            </tr>
+            <tr th:if="${appointments.isEmpty()}">
+                <td colspan="7" class="text-center">No appointments found</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+</body>
+</html>

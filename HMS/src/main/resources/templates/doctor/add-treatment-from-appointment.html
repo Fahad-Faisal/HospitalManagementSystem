@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-doctor :: sidebar-doctor('treatments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Add Treatment for Appointment</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Doctor</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <div class="form-container">
+        <h3>Treatment Information</h3>
+
+        <!-- Appointment Information Card -->
+        <div style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 25px;">
+            <h4 style="margin-bottom: 15px;">📋 Appointment Details</h4>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                <div><strong>Appointment ID:</strong> <span th:text="${appointment.id}"></span></div>
+                <div><strong>Appointment Date & Time:</strong> <span th:text="${appointmentDateTime}"></span></div>
+                <div><strong>Reason for Visit:</strong> <span th:text="${appointmentReason}"></span></div>
+                <div><strong>Status:</strong> <span class="badge badge-scheduled" th:text="${appointment.status}"></span></div>
+            </div>
+        </div>
+
+        <!-- Patient Selection - Auto-selected with the appointment's patient -->
+        <div class="form-group">
+            <label>Select Patient <span style="color:red;">*</span></label>
+            <select id="patientSelect" class="form-control" onchange="loadPatientDetails()">
+                <option value="">-- Select Patient --</option>
+                <option th:each="p : ${patients}"
+                        th:value="${p.id}"
+                        th:text="${p.name + ' (' + p.patientId + ') - ' + p.phone}"
+                        th:selected="${p.id == patient.id}"></option>
+            </select>
+        </div>
+
+        <!-- Patient Information Card (Auto-populated from selected patient) -->
+        <div id="patientInfo" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px; margin-bottom: 25px; display: block;">
+            <h4 style="margin-bottom: 15px;">👤 Patient Information</h4>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px;">
+                <div><strong>Name:</strong> <span id="displayPatientName" th:text="${patient.name}"></span></div>
+                <div><strong>Patient ID:</strong> <span id="displayPatientId" th:text="${patient.patientId}"></span></div>
+                <div><strong>Age:</strong> <span id="displayPatientAge" th:text="${patient.dateOfBirth != null ? #temporals.year(#temporals.createNow()) - #temporals.year(patient.dateOfBirth) : 'N/A'}"></span></div>
+                <div><strong>Gender:</strong> <span id="displayPatientGender" th:text="${patient.gender != null ? patient.gender : 'N/A'}"></span></div>
+                <div><strong>Blood Group:</strong> <span id="displayPatientBlood" th:text="${patient.bloodGroup != null ? patient.bloodGroup : 'N/A'}"></span></div>
+                <div><strong>Phone:</strong> <span id="displayPatientPhone" th:text="${patient.phone}"></span></div>
+                <div><strong>Email:</strong> <span id="displayPatientEmail" th:text="${patient.email}"></span></div>
+                <div><strong>Address:</strong> <span id="displayPatientAddress" th:text="${patient.address != null ? patient.address : 'N/A'}"></span></div>
+            </div>
+            <input type="hidden" id="patientId" th:value="${patient.id}">
+            <input type="hidden" id="appointmentId" th:value="${appointment.id}">
+        </div>
+
+        <div class="form-group">
+            <label>Treatment Date</label>
+            <input type="text" id="treatmentDate" class="form-control" th:value="${todayDate}" readonly style="background:#f0f0f0;">
+        </div>
+
+        <div class="form-group">
+            <label>Diagnosis <span style="color:red;">*</span></label>
+            <textarea id="diagnosis" class="form-control" rows="2" placeholder="Enter diagnosis..." required></textarea>
+            <small class="text-muted">e.g., Acute Bronchitis, Hypertension, Diabetes Type 2</small>
+        </div>
+
+        <div class="form-group">
+            <label>Symptoms <span style="color:red;">*</span></label>
+            <textarea id="symptoms" class="form-control" rows="3" placeholder="Describe symptoms..." required></textarea>
+            <small class="text-muted">e.g., Fever, Cough, Headache, Shortness of breath</small>
+        </div>
+
+        <div class="form-group">
+            <label>Treatment Plan <span style="color:red;">*</span></label>
+            <textarea id="treatmentPlan" class="form-control" rows="4" placeholder="Describe treatment plan..." required></textarea>
+            <small class="text-muted">e.g., Prescribed medications, lifestyle changes, follow-up schedule</small>
+        </div>
+
+        <div class="form-group">
+            <label>Additional Notes</label>
+            <textarea id="notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button class="btn btn-primary" onclick="saveTreatment()">💾 Save Treatment & Complete Appointment</button>
+            <button class="btn btn-secondary" onclick="history.back()">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    // Function to load patient details when selection changes
+    function loadPatientDetails() {
+        const patientId = document.getElementById('patientSelect').value;
+        if(patientId) {
+            fetch('/doctor/get-patient/' + patientId)
+                .then(response => response.json())
+                .then(data => {
+                    if(data.success) {
+                        document.getElementById('displayPatientName').innerText = data.name;
+                        document.getElementById('displayPatientId').innerText = data.patientId;
+                        document.getElementById('displayPatientAge').innerText = data.age;
+                        document.getElementById('displayPatientGender').innerText = data.gender;
+                        document.getElementById('displayPatientBlood').innerText = data.bloodGroup;
+                        document.getElementById('displayPatientPhone').innerText = data.phone;
+                        document.getElementById('displayPatientEmail').innerText = data.email;
+                        document.getElementById('displayPatientAddress').innerText = data.address || 'N/A';
+                        document.getElementById('patientId').value = patientId;
+                        document.getElementById('patientInfo').style.display = 'block';
+                    }
+                });
+        }
+    }
+
+    function saveTreatment() {
+        const patientId = document.getElementById('patientId').value;
+        const appointmentId = document.getElementById('appointmentId').value;
+        const diagnosis = document.getElementById('diagnosis').value;
+        const symptoms = document.getElementById('symptoms').value;
+        const treatmentPlan = document.getElementById('treatmentPlan').value;
+        const notes = document.getElementById('notes').value;
+
+        // Validation
+        if(!patientId) {
+            alert('Please select a patient');
+            return;
+        }
+        if(!diagnosis || !diagnosis.trim()) {
+            alert('Please enter the diagnosis');
+            document.getElementById('diagnosis').focus();
+            return;
+        }
+        if(!symptoms || !symptoms.trim()) {
+            alert('Please enter the symptoms');
+            document.getElementById('symptoms').focus();
+            return;
+        }
+        if(!treatmentPlan || !treatmentPlan.trim()) {
+            alert('Please enter the treatment plan');
+            document.getElementById('treatmentPlan').focus();
+            return;
+        }
+
+        // Show loading state
+        const saveBtn = event.target;
+        const originalText = saveBtn.innerHTML;
+        saveBtn.innerHTML = '⏳ Saving...';
+        saveBtn.disabled = true;
+
+        const formData = new URLSearchParams();
+        formData.append('patientId', patientId);
+        formData.append('appointmentId', appointmentId);
+        formData.append('diagnosis', diagnosis);
+        formData.append('symptoms', symptoms);
+        formData.append('treatmentPlan', treatmentPlan);
+        formData.append('notes', notes);
+
+        fetch('/doctor/add-treatment', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        })
+            .then(response => response.json())
+            .then(data => {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+
+                if(data.success) {
+                    alert('✓ Treatment saved successfully!\n\nThe appointment has been marked as completed.');
+                    if(confirm('Would you like to generate a prescription for this treatment?')) {
+                        window.location.href = '/doctor/prescription/generate/' + data.treatmentId;
+                    } else {
+                        window.location.href = '/doctor/appointments';
+                    }
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+                console.error('Error:', error);
+                alert('An error occurred while saving the treatment. Please try again.');
+            });
+    }
+</script>
+</body>
+</html>

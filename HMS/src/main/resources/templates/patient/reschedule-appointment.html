@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments/header :: header"></head>
+<body>
+<div th:replace="fragments/sidebar-patient :: sidebar-patient('appointments')"></div>
+
+<div class="main-content">
+    <div class="top-bar">
+        <div class="page-title">Reschedule Appointment</div>
+        <div class="user-info">
+            <span>Welcome, <strong th:text="${session.userName}">Patient</strong></span>
+            <a href="/logout" class="logout-btn">Logout</a>
+        </div>
+    </div>
+
+    <!-- Error Messages -->
+    <div th:if="${error}" class="alert-danger" th:text="${error}"></div>
+
+    <div class="form-container">
+        <h2>Reschedule Appointment</h2>
+
+        <!-- Current Appointment Details -->
+        <div class="alert alert-info" style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+            <strong>Current Appointment Details:</strong><br/>
+            <strong>Doctor:</strong> <span th:text="${appointment.doctor.name}"></span><br/>
+            <strong>Current Date & Time:</strong> <span th:text="${#temporals.format(appointment.appointmentDateTime, 'dd/MM/yyyy HH:mm')}"></span><br/>
+            <strong>Reason:</strong> <span th:text="${appointment.reason}"></span>
+        </div>
+
+        <!-- Reschedule Form -->
+        <form id="rescheduleForm" action="#" th:action="@{/patient/reschedule-appointment/{id}(id=${appointment.id})}" method="post">
+            <div class="form-group">
+                <label>Select New Doctor</label>
+                <select name="doctorId" id="doctorId" class="form-control" required onchange="loadAvailableSlots()">
+                    <option value="">-- Select Doctor --</option>
+                    <option th:each="doc : ${doctors}"
+                            th:value="${doc.id}"
+                            th:text="${doc.name + ' - ' + doc.specialization}"
+                            th:selected="${doc.id == appointment.doctor.id}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Select New Date</label>
+                <input type="date" id="appointmentDate" name="appointmentDate" class="form-control" required onchange="loadAvailableSlots()" min="">
+            </div>
+
+            <div class="form-group">
+                <label>Select New Time Slot</label>
+                <div id="timeSlotsContainer">
+                    <div id="timeSlots" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px;">
+                        <div class="text-muted">Please select a doctor and date first</div>
+                    </div>
+                </div>
+                <input type="hidden" name="newDateTime" id="selectedDateTime" required>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button type="submit" class="btn btn-primary">Confirm Reschedule</button>
+                <a href="/patient/appointments" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script>
+    // Set min date to tomorrow
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    document.getElementById('appointmentDate').min = tomorrow.toISOString().split('T')[0];
+
+    function loadAvailableSlots() {
+        const doctorId = document.getElementById('doctorId').value;
+        const date = document.getElementById('appointmentDate').value;
+
+        if (!doctorId) {
+            document.getElementById('timeSlots').innerHTML = '<div class="text-muted">Please select a doctor first</div>';
+            return;
+        }
+
+        if (!date) {
+            document.getElementById('timeSlots').innerHTML = '<div class="text-muted">Please select a date first</div>';
+            return;
+        }
+
+        document.getElementById('timeSlots').innerHTML = '<div class="text-info">⏳ Loading available time slots...</div>';
+
+        fetch('/patient/available-slots?doctorId=' + doctorId + '&date=' + date)
+            .then(response => response.json())
+            .then(slots => {
+                const container = document.getElementById('timeSlots');
+                container.innerHTML = '';
+
+                if (!slots || slots.length === 0) {
+                    container.innerHTML = '<div class="alert alert-warning">No available slots for this date. Please select another date.</div>';
+                    return;
+                }
+
+                slots.forEach(slot => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'btn btn-outline-primary time-slot-btn';
+                    btn.style.margin = '5px';
+                    btn.style.padding = '10px';
+                    btn.style.cursor = 'pointer';
+                    btn.textContent = slot;
+                    btn.onclick = function() {
+                        document.querySelectorAll('.time-slot-btn').forEach(btn => {
+                            btn.classList.remove('btn-primary');
+                            btn.classList.add('btn-outline-primary');
+                        });
+                        this.classList.remove('btn-outline-primary');
+                        this.classList.add('btn-primary');
+
+                        const time24 = convertTo24Hour(slot);
+                        document.getElementById('selectedDateTime').value = date + 'T' + time24;
+                    };
+                    container.appendChild(btn);
+                });
+            })
+            .catch(error => {
+                console.error('Error loading time slots:', error);
+                document.getElementById('timeSlots').innerHTML = '<div class="alert alert-danger">Error loading time slots. Please try again.</div>';
+            });
+    }
+
+    function convertTo24Hour(time12hr) {
+        try {
+            const match = time12hr.match(/(\d+):(\d+)\s*(AM|PM)/i);
+            if (match) {
+                let hours = parseInt(match[1]);
+                const minutes = match[2];
+                const ampm = match[3].toUpperCase();
+
+                if (ampm === 'PM' && hours !== 12) {
+                    hours += 12;
+                }
+                if (ampm === 'AM' && hours === 12) {
+                    hours = 0;
+                }
+                return `${hours.toString().padStart(2, '0')}:${minutes}`;
+            }
+            return time12hr;
+        } catch(e) {
+            return time12hr;
+        }
+    }
+
+    // Load initial slots if doctor is pre-selected
+    document.addEventListener('DOMContentLoaded', function() {
+        const doctorId = document.getElementById('doctorId').value;
+        if (doctorId) {
+            // You can optionally load slots here if needed
+        }
+    });
+</script>
+</body>
+</html>
