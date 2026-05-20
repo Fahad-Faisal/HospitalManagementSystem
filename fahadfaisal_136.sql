@@ -1,4 +1,17 @@
 -- ============================================================================
+-- ADMIN TABLE DDL
+-- ============================================================================
+CREATE TABLE admin (
+    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+    username    VARCHAR(50) NOT NULL UNIQUE,
+    password    VARCHAR(100) NOT NULL,
+    name        VARCHAR(100),
+    email       VARCHAR(100),
+    created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- ============================================================================
 -- TREATMENT TABLE DDL
 -- ============================================================================
 CREATE TABLE treatment (
@@ -39,7 +52,13 @@ CREATE TABLE prescription (
                               FOREIGN KEY (patient_id) REFERENCES patient(id),
                               FOREIGN KEY (doctor_id) REFERENCES doctor(id)
 );
-
+-- ============================================================================
+-- SAMPLE ADMIN DATA
+-- ============================================================================
+INSERT INTO admin (username, password, name, email) VALUES
+('admin', 'admin123', 'System Administrator', 'admin@cityhospital.com'),
+('admin2', 'admin123', 'John Admin', 'john.admin@cityhospital.com'),
+('superadmin', 'admin123', 'Super Admin', 'super.admin@cityhospital.com');
 
 -- ============================================================================
 -- SAMPLE TREATMENT DATA
@@ -76,7 +95,40 @@ INSERT INTO prescription (treatment_id, patient_id, doctor_id, medicine_name, do
 (7, 7, 7, 'Sertraline', '50mg', 'Once daily', 30, 'Take in the morning, may take 2-4 weeks for full effect', DATE_SUB(NOW(), INTERVAL 10 DAY), 'RX202412007-1', 'ACTIVE', 3, 'Monitor for side effects', 'Dispense 30 tablets'),
 (7, 7, 7, 'Melatonin', '3mg', 'As needed for sleep', 30, 'Take 30 minutes before bedtime', DATE_SUB(NOW(), INTERVAL 10 DAY), 'RX202412007-2', 'ACTIVE', 1, NULL, 'Dispense 30 tablets'),
 (8, 8, 8, 'Artificial Tears', '2 drops', 'As needed', 30, 'Use 1-2 drops per eye as needed for dryness', DATE_SUB(NOW(), INTERVAL 8 DAY), 'RX202412008-1', 'ACTIVE', 2, 'Preservative-free formula', 'Dispense 1 bottle');
+-- ============================================================================
+-- ADMIN LOGIN & AUTHENTICATION QUERIES
+-- ============================================================================
 
+-- Validate admin login (used in AuthController)
+SELECT id, username, name, email 
+FROM admin 
+WHERE username = 'admin' 
+AND password = 'admin123';
+
+-- Get admin by username for session
+SELECT id, username, name, email, created_at 
+FROM admin 
+WHERE username = 'admin';
+
+-- Get admin by ID
+SELECT id, username, name, email, created_at 
+FROM admin 
+WHERE id = 1;
+
+-- Check if username exists (for validation)
+SELECT COUNT(*) as user_exists 
+FROM admin 
+WHERE username = 'admin';
+
+-- Update admin password
+UPDATE admin 
+SET password = 'newpassword123' 
+WHERE id = 1 AND username = 'admin';
+
+-- Update admin profile
+UPDATE admin 
+SET name = 'Updated Admin Name', email = 'updated.admin@cityhospital.com' 
+WHERE id = 1;
 -- ============================================================================
 -- DOCTOR ADD TREATMENT QUERIES
 -- ============================================================================
